@@ -27,6 +27,7 @@ import {
   escapeHtml,
   evaluatePasswordPolicy,
   formatDateTime,
+  getSvgIcon,
   initTheme,
   showConfirmModal,
   showModal,
@@ -72,11 +73,12 @@ function showAuthBanner(message, variant = "red") {
   if (!banner) return;
   if (!message) {
     banner.className = "alert hidden";
-    banner.textContent = "";
+    banner.innerHTML = "";
     return;
   }
   banner.className = `alert alert-${variant}`;
-  banner.textContent = message;
+  const safeHtml = escapeHtml(message).replace(/`([^`]+)`/g, "<code>$1</code>");
+  banner.innerHTML = `${getSvgIcon("info")}<div>${safeHtml}</div>`;
 }
 
 function switchAuthStep(step) {
@@ -134,11 +136,11 @@ function renderSidebar() {
   document.getElementById("sidebar-user-role").textContent = roleName;
 
   const navItems = [
-    { id: "portal", label: "Portal de Servicios", roles: ALL_ROLES },
-    { id: "security", label: "Mi Seguridad", roles: ALL_ROLES },
-    { id: "users", label: "Usuarios y RBAC", roles: ["admin", "gerente", "auditor"] },
-    { id: "apps", label: "Matriz de Aplicaciones", roles: ["admin", "gerente", "auditor"] },
-    { id: "audit", label: "Auditoría Inmutable", roles: ["admin", "auditor"] },
+    { id: "portal", label: "Portal de Servicios", icon: "portal", roles: ALL_ROLES },
+    { id: "security", label: "Mi Seguridad", icon: "security", roles: ALL_ROLES },
+    { id: "users", label: "Usuarios y RBAC", icon: "users", roles: ["admin", "gerente", "auditor"] },
+    { id: "apps", label: "Matriz de Aplicaciones", icon: "apps", roles: ["admin", "gerente", "auditor"] },
+    { id: "audit", label: "Auditoría Inmutable", icon: "audit", roles: ["admin", "auditor"] },
   ].filter((item) => item.roles.includes(roleName));
 
   if (!navItems.some((item) => item.id === state.activeView)) {
@@ -154,6 +156,7 @@ function renderSidebar() {
         class="nav-item ${state.activeView === item.id ? "active" : ""}"
         data-view="${item.id}"
       >
+        ${getSvgIcon(item.icon)}
         <span>${escapeHtml(item.label)}</span>
       </button>
     `
@@ -199,6 +202,21 @@ function closeMobileDrawer() {
 }
 
 function bindAuthEvents() {
+  const togglePwdBtn = document.getElementById("toggle-login-password");
+  const loginPwdInput = document.getElementById("login-password");
+  if (togglePwdBtn && loginPwdInput) {
+    togglePwdBtn.innerHTML = getSvgIcon("eye");
+    togglePwdBtn.addEventListener("click", () => {
+      const showing = loginPwdInput.type === "text";
+      loginPwdInput.type = showing ? "password" : "text";
+      togglePwdBtn.innerHTML = getSvgIcon(showing ? "eye" : "eye-off");
+      togglePwdBtn.setAttribute(
+        "aria-label",
+        showing ? "Mostrar contraseña" : "Ocultar contraseña"
+      );
+    });
+  }
+
   document.querySelectorAll(".demo-fill").forEach((btn) => {
     btn.addEventListener("click", () => {
       const role = btn.getAttribute("data-role");
@@ -217,6 +235,8 @@ function bindAuthEvents() {
     const password = document.getElementById("login-password").value;
 
     submitBtn.disabled = true;
+    submitBtn.classList.add("btn-loading");
+    submitBtn.textContent = "Verificando...";
     showAuthBanner("");
 
     try {
@@ -243,9 +263,11 @@ function bindAuthEvents() {
       state.activeView = "portal";
       await enterWorkspace();
     } catch (err) {
-      showAuthBanner(err.detail || "No fue posible iniciar sesión.", "red");
+      showAuthBanner(err.detail || "No fue posible iniciar sesión.", err.status === 0 && isGitHubPages() ? "amber" : "red");
     } finally {
       submitBtn.disabled = false;
+      submitBtn.classList.remove("btn-loading");
+      submitBtn.textContent = "Iniciar sesión";
     }
   });
 
@@ -390,12 +412,15 @@ async function renderPortalView() {
     grid.innerHTML = apps
       .map(
         (app) => `
-        <article class="card" style="display:flex; flex-direction:column; justify-content:space-between; gap:14px;">
+        <article class="card card-interactive" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
           <div>
-            <div class="card-header" style="margin-bottom:8px;">
-              <div>
-                <h3 class="card-title">${escapeHtml(app.name)}</h3>
-                <p class="card-subtitle">${escapeHtml(app.slug)}</p>
+            <div class="card-header" style="margin-bottom:10px;">
+              <div style="display:flex; align-items:center; gap:12px;">
+                <span class="app-icon-box" aria-hidden="true">${getSvgIcon(app.icon)}</span>
+                <div>
+                  <h3 class="card-title">${escapeHtml(app.name)}</h3>
+                  <p class="card-subtitle">${escapeHtml(app.slug)}</p>
+                </div>
               </div>
               <span class="badge badge-green">Autorizada</span>
             </div>
@@ -404,13 +429,14 @@ async function renderPortalView() {
             </p>
           </div>
           <div>
-            <div class="mono-truncate" style="margin-bottom:10px;">${escapeHtml(app.url)}</div>
+            <div class="mono-truncate" style="margin-bottom:12px;">${escapeHtml(app.url)}</div>
             <button
               type="button"
               class="btn btn-primary btn-block launch-sso-btn"
               data-slug="${escapeHtml(app.slug)}"
             >
-              Abrir aplicación
+              <span>Abrir aplicación</span>
+              ${getSvgIcon("external")}
             </button>
           </div>
         </article>

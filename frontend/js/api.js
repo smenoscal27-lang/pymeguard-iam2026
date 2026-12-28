@@ -12,7 +12,7 @@ const ACCESS_KEY = "pymeguard_access_token";
 const REFRESH_KEY = "pymeguard_refresh_token";
 
 export const GITHUB_PAGES_BACKEND_NOTICE =
-  "La interfaz está en línea en GitHub Pages. Para iniciar sesión, ejecuta el backend local (scripts/iniciar_todo.ps1) o conecta una URL pública en frontend/js/config.js.";
+  "La interfaz está en línea en GitHub Pages. Para iniciar sesión, ejecuta el backend local (`scripts/iniciar_todo.ps1`) o conecta una URL pública en `frontend/js/config.js`.";
 
 export function isGitHubPages() {
   return typeof window !== "undefined" && window.location.hostname.endsWith("github.io");
