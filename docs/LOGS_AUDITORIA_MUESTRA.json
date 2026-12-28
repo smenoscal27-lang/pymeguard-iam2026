@@ -1,0 +1,90 @@
+[
+  {
+    "id": 1,
+    "timestamp": "2026-12-28T17:45:10.413751+00:00",
+    "actor_id": 1,
+    "action": "auth.login.success",
+    "target": "admin@pymeguard.com",
+    "ip_address": "testclient",
+    "details": "{\"method\":\"password\"}",
+    "prev_hash": "0000000000000000000000000000000000000000000000000000000000000000",
+    "current_hash": "9f01282d4a4c331c4904ac9b9a20ccb9302ec268a5186c95202bcdc95e0c52ab"
+  },
+  {
+    "id": 2,
+    "timestamp": "2026-12-28T17:45:10.447750+00:00",
+    "actor_id": 5,
+    "action": "auth.login.failed",
+    "target": "empleado@pymeguard.com",
+    "ip_address": "testclient",
+    "details": "{\"reason\":\"invalid_password\"}",
+    "prev_hash": "9f01282d4a4c331c4904ac9b9a20ccb9302ec268a5186c95202bcdc95e0c52ab",
+    "current_hash": "16c86c24b29dac34f13436c60a8a263030ca663828e8bd60d807880b7a3aab11"
+  },
+  {
+    "id": 3,
+    "timestamp": "2026-12-28T17:45:10.482751+00:00",
+    "actor_id": 5,
+    "action": "auth.login.success",
+    "target": "empleado@pymeguard.com",
+    "ip_address": "testclient",
+    "details": "{\"method\":\"password\"}",
+    "prev_hash": "16c86c24b29dac34f13436c60a8a263030ca663828e8bd60d807880b7a3aab11",
+    "current_hash": "2dac0c3cbb1a5ccd4e215d7c0faedf0fdb6aa657f9410ab3227bb382e484aeb8"
+  },
+  {
+    "id": 4,
+    "timestamp": "2026-12-28T17:45:10.499751+00:00",
+    "actor_id": 5,
+    "action": "sso.launched",
+    "target": "nube-corporativa",
+    "ip_address": "testclient",
+    "details": "{\"jti\":\"35943da0-8ec0-43bf-861d-7e23bbe58b73\"}",
+    "prev_hash": "2dac0c3cbb1a5ccd4e215d7c0faedf0fdb6aa657f9410ab3227bb382e484aeb8",
+    "current_hash": "ae41c10336b66cdaf8c933db5a812140672bb2423e30a488e78006eb6d1cca0f"
+  },
+  {
+    "id": 5,
+    "timestamp": "2026-12-28T17:45:10.505751+00:00",
+    "actor_id": 5,
+    "action": "sso.exchanged",
+    "target": "nube-corporativa",
+    "ip_address": "testclient",
+    "details": "{\"jti\":\"35943da0-8ec0-43bf-861d-7e23bbe58b73\"}",
+    "prev_hash": "ae41c10336b66cdaf8c933db5a812140672bb2423e30a488e78006eb6d1cca0f",
+    "current_hash": "40e9ff9927765f5636c054839c8e772508cd41241403e002e0fb5b102d966292"
+  },
+  {
+    "id": 6,
+    "timestamp": "2026-12-28T17:45:10.513752+00:00",
+    "actor_id": 1,
+    "action": "user.role_changed",
+    "target": "user:5",
+    "ip_address": "testclient",
+    "details": "{\"new_role\":\"contador\",\"new_token_version\":2,\"previous_role\":\"empleado\"}",
+    "prev_hash": "40e9ff9927765f5636c054839c8e772508cd41241403e002e0fb5b102d966292",
+    "current_hash": "6c43f7e6e84ecbc7d53a8d3d7d2671acc668e43b82d4c6dbf7c90b8812142cb1"
+  },
+  {
+    "id": 7,
+    "timestamp": "2026-12-28T17:45:10.526751+00:00",
+    "actor_id": 1,
+    "action": "user.offboarded",
+    "target": "user:5",
+    "ip_address": "testclient",
+    "details": "{\"email\":\"empleado@pymeguard.com\",\"new_token_version\":3,\"refresh_tokens_revoked\":1,\"sso_tickets_revoked\":0}",
+    "prev_hash": "6c43f7e6e84ecbc7d53a8d3d7d2671acc668e43b82d4c6dbf7c90b8812142cb1",
+    "current_hash": "c231f582ae4a31f0eaba900f98702114414aa855a3c2e7456a36708919a43401"
+  },
+  {
+    "id": 8,
+    "timestamp": "2026-12-28T17:45:10.561750+00:00",
+    "actor_id": 4,
+    "action": "auth.login.success",
+    "target": "auditor@pymeguard.com",
+    "ip_address": "testclient",
+    "details": "{\"method\":\"password\"}",
+    "prev_hash": "c231f582ae4a31f0eaba900f98702114414aa855a3c2e7456a36708919a43401",
+    "current_hash": "65dfc763f4ba8d8c7ba22ae3b8742a28d8c03dd976a08705b055c7c881473544"
+  }
+]

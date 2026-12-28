@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PymeGuard IAM — Portal de Identidad y Accesos</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem("pymeguard_theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <!-- Vista de Autenticación (Login + 2FA Challenge + 2FA Setup Guiado) -->
+  <section id="auth-view" class="auth-shell hidden">
+    <div class="auth-theme-bar">
+      <button id="auth-theme-toggle" class="btn btn-secondary btn-sm" type="button">
+        Modo oscuro
+      </button>
+    </div>
+
+    <div class="auth-card">
+      <div class="brand-lockup">
+        <span class="brand-icon">PG</span>
+        <h1 class="brand-title">PymeGuard IAM</h1>
+      </div>
+      <p class="brand-desc">Control centralizado de identidades, 2FA y accesos corporativos.</p>
+
+      <div id="auth-banner" class="alert hidden" role="alert"></div>
+
+      <!-- Paso 1: Correo y contraseña -->
+      <form id="login-form">
+        <div class="form-group">
+          <label class="form-label" for="login-email">Correo corporativo</label>
+          <input
+            id="login-email"
+            class="input"
+            type="email"
+            autocomplete="username"
+            placeholder="usuario@pymeguard.com"
+            required
+          />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="login-password">Contraseña</label>
+          <input
+            id="login-password"
+            class="input"
+            type="password"
+            autocomplete="current-password"
+            placeholder="••••••••"
+            required
+          />
+        </div>
+        <button id="login-submit" class="btn btn-primary btn-block" type="submit">
+          Iniciar sesión
+        </button>
+
+        <details class="demo-accordion">
+          <summary>Credenciales de prueba (demo)</summary>
+          <div class="demo-grid">
+            <button type="button" class="btn btn-secondary btn-sm demo-fill" data-role="admin">Admin</button>
+            <button type="button" class="btn btn-secondary btn-sm demo-fill" data-role="gerente">Gerente</button>
+            <button type="button" class="btn btn-secondary btn-sm demo-fill" data-role="contador">Contador</button>
+            <button type="button" class="btn btn-secondary btn-sm demo-fill" data-role="auditor">Auditor</button>
+            <button type="button" class="btn btn-secondary btn-sm demo-fill" data-role="empleado">Empleado</button>
+          </div>
+        </details>
+      </form>
+
+      <!-- Paso 2A: Reto 2FA (TOTP o código de respaldo) -->
+      <form id="challenge-2fa-form" class="hidden">
+        <div class="alert alert-amber">
+          <span>Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.</span>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="challenge-code">Código de verificación</label>
+          <input
+            id="challenge-code"
+            class="input input-mono"
+            type="text"
+            placeholder="123456 o ABCD-EFGH"
+            required
+          />
+        </div>
+        <button id="challenge-submit" class="btn btn-primary btn-block" type="submit">
+          Verificar e ingresar
+        </button>
+        <button id="challenge-back" class="btn btn-ghost btn-block btn-sm" type="button" style="margin-top: 8px;">
+          Volver al inicio de sesión
+        </button>
+      </form>
+
+      <!-- Paso 2B: Asistente guiado de configuración obligatoria 2FA -->
+      <div id="setup-2fa-wizard" class="hidden">
+        <div class="alert alert-amber">
+          <span>Tu organización exige configurar 2FA antes de continuar.</span>
+        </div>
+        <p class="card-subtitle" style="margin-bottom: 8px;">
+          <strong>Paso 1:</strong> Escanea el código QR con Google Authenticator y guarda tus 8 códigos de respaldo.
+        </p>
+        <div class="qr-box">
+          <img id="wizard-qr-img" alt="Código QR TOTP" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Clave manual (si no puedes escanear el QR)</label>
+          <input id="wizard-secret" class="input input-mono" type="text" readonly />
+        </div>
+        <div class="form-group">
+          <div style="display: flex; align-items: center; justify-content: space-between;">
+            <label class="form-label">Códigos de respaldo (un solo uso)</label>
+            <button id="wizard-copy-codes" class="btn btn-secondary btn-sm" type="button">
+              Copiar códigos
+            </button>
+          </div>
+          <div id="wizard-backup-codes" class="backup-grid"></div>
+        </div>
+        <form id="wizard-verify-form">
+          <p class="card-subtitle" style="margin-bottom: 8px;">
+            <strong>Paso 2:</strong> Ingresa el primer código de 6 dígitos generado por tu app.
+          </p>
+          <div class="form-group">
+            <input
+              id="wizard-verify-code"
+              class="input input-mono"
+              type="text"
+              maxlength="6"
+              placeholder="000000"
+              required
+            />
+          </div>
+          <button class="btn btn-primary btn-block" type="submit">
+            Activar 2FA y entrar
+          </button>
+          <button id="wizard-back" class="btn btn-ghost btn-block btn-sm" type="button" style="margin-top: 8px;">
+            Cancelar
+          </button>
+        </form>
+      </div>
+    </div>
+  </section>
+
+  <!-- Workspace Principal con Sidebar -->
+  <div id="workspace-view" class="workspace-shell hidden">
+    <div id="sidebar-overlay" class="sidebar-overlay"></div>
+
+    <aside id="sidebar" class="sidebar">
+      <div class="sidebar-top">
+        <div class="sidebar-brand">
+          <span class="brand-icon">PG</span>
+          <div>
+            <h1>PymeGuard IAM</h1>
+            <span>Panel Corporativo</span>
+          </div>
+        </div>
+
+        <div class="user-pill">
+          <div id="sidebar-user-name" class="user-pill-name">—</div>
+          <div id="sidebar-user-email" class="user-pill-email">—</div>
+          <span id="sidebar-user-role" class="badge badge-slate">—</span>
+        </div>
+
+        <nav id="sidebar-nav" class="nav-list"></nav>
+      </div>
+
+      <div class="sidebar-bottom">
+        <button id="workspace-theme-toggle" class="btn btn-secondary btn-sm btn-block" type="button">
+          Modo oscuro
+        </button>
+        <button id="logout-btn" class="btn btn-ghost btn-sm btn-block" type="button">
+          Cerrar sesión
+        </button>
+      </div>
+    </aside>
+
+    <div class="main-area">
+      <header class="mobile-topbar">
+        <button id="mobile-menu-btn" class="btn btn-secondary btn-sm" type="button">Menú</button>
+        <strong>PymeGuard IAM</strong>
+        <button id="mobile-theme-toggle" class="btn btn-ghost btn-sm" type="button">Tema</button>
+      </header>
+
+      <main id="main-content" class="main-content"></main>
+    </div>
+  </div>
+
+  <!-- Modal reutilizable -->
+  <div id="modal-root" class="modal-backdrop hidden" role="dialog" aria-modal="true"></div>
+
+  <!-- Contenedor de notificaciones Toast -->
+  <div id="toast-root" class="toast-container" aria-live="polite"></div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

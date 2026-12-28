@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="es" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PymeGuard SSO — Visor de Aplicación Destino</title>
+  <link rel="stylesheet" href="./css/styles.css" />
+  <script>
+    (function () {
+      var saved = localStorage.getItem("pymeguard_theme");
+      if (saved === "dark" || saved === "light") {
+        document.documentElement.setAttribute("data-theme", saved);
+      }
+    })();
+  </script>
+</head>
+<body>
+  <main class="auth-shell">
+    <div class="auth-card" style="max-width: 560px;">
+      <div class="card-header" style="margin-bottom: 12px;">
+        <div class="brand-lockup" style="margin-bottom: 0;">
+          <span class="brand-icon">SSO</span>
+          <div>
+            <h1 class="brand-title" id="viewer-app-title">Validando acceso SSO...</h1>
+            <p class="card-subtitle" id="viewer-app-subtitle">Conectando con PymeGuard IAM</p>
+          </div>
+        </div>
+        <button id="viewer-theme-toggle" class="btn btn-secondary btn-sm" type="button">Tema</button>
+      </div>
+
+      <div id="viewer-status" class="alert">
+        <span>Intercambiando ticket SSO de un solo uso con el servidor...</span>
+      </div>
+
+      <div id="viewer-identity-card" class="card hidden" style="margin-bottom: 16px;">
+        <div class="card-header">
+          <div>
+            <h2 class="card-title">Identidad SSO verificada</h2>
+            <p class="card-subtitle">La aplicación corporativa recibió esta sesión autenticada.</p>
+          </div>
+          <span class="badge badge-green">Ticket consumido</span>
+        </div>
+        <div id="viewer-identity-details"></div>
+      </div>
+
+      <div id="viewer-replay-box" class="hidden" style="margin-bottom: 16px;">
+        <button id="replay-test-btn" class="btn btn-danger-outline btn-block" type="button">
+          Probar ataque replay (reusar ticket)
+        </button>
+        <div id="replay-result" class="alert hidden" style="margin-top: 10px; margin-bottom: 0;"></div>
+      </div>
+
+      <a href="./index.html" class="btn btn-secondary btn-block">Volver al portal PymeGuard</a>
+    </div>
+  </main>
+
+  <script type="module">
+    import { API_BASE_URL } from "./js/config.js";
+    import { escapeHtml, initTheme, toggleTheme } from "./js/ui.js";
+
+    initTheme(["viewer-theme-toggle"]);
+    document.getElementById("viewer-theme-toggle").addEventListener("click", () => {
+      toggleTheme(["viewer-theme-toggle"]);
+    });
+
+    const params = new URLSearchParams(window.location.search);
+    const appSlug = (params.get("app") || "").trim();
+    const ssoToken = (params.get("sso_token") || "").trim();
+
+    const statusEl = document.getElementById("viewer-status");
+    const titleEl = document.getElementById("viewer-app-title");
+    const subtitleEl = document.getElementById("viewer-app-subtitle");
+    const identityCard = document.getElementById("viewer-identity-card");
+    const identityDetails = document.getElementById("viewer-identity-details");
+    const replayBox = document.getElementById("viewer-replay-box");
+    const replayBtn = document.getElementById("replay-test-btn");
+    const replayResult = document.getElementById("replay-result");
+
+    async function exchangeTicket() {
+      if (!appSlug || !ssoToken) {
+        titleEl.textContent = "Parámetros SSO incompletos";
+        subtitleEl.textContent = "Falta `app` o `sso_token` en la URL.";
+        statusEl.className = "alert alert-red";
+        statusEl.textContent = "No se encontró un ticket SSO válido para intercambiar.";
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_BASE_URL}/sso/exchange`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sso_token: ssoToken, app_slug: appSlug }),
+        });
+        const data = await response.json();
+
+        if (!response.ok) {
+          titleEl.textContent = "Acceso SSO rechazado";
+          subtitleEl.textContent = `Aplicación destino: ${appSlug}`;
+          statusEl.className = "alert alert-red";
+          statusEl.textContent = data.detail || `Error HTTP ${response.status}`;
+          return;
+        }
+
+        titleEl.textContent = data.app.name;
+        subtitleEl.textContent = data.app.url;
+        statusEl.className = "alert alert-green";
+        statusEl.textContent = "Ticket SSO verificado correctamente. Sesión iniciada en la aplicación destino.";
+
+        identityDetails.innerHTML = `
+          <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px;">
+            <div><span class="form-label">Nombre</span><div><strong>${escapeHtml(data.user.full_name)}</strong></div></div>
+            <div><span class="form-label">Correo</span><div>${escapeHtml(data.user.email)}</div></div>
+            <div><span class="form-label">Rol RBAC</span><div><span class="badge badge-slate">${escapeHtml(data.user.role)}</span></div></div>
+            <div><span class="form-label">Aplicación</span><div>${escapeHtml(data.app.slug)}</div></div>
+          </div>
+        `;
+        identityCard.classList.remove("hidden");
+        replayBox.classList.remove("hidden");
+      } catch (err) {
+        titleEl.textContent = "Error de conexión";
+        statusEl.className = "alert alert-red";
+        statusEl.textContent = `No se pudo contactar a ${API_BASE_URL}: ${err.message}`;
+      }
+    }
+
+    replayBtn.addEventListener("click", async () => {
+      replayBtn.disabled = true;
+      replayResult.classList.remove("hidden");
+      try {
+        const resp = await fetch(`${API_BASE_URL}/sso/exchange`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sso_token: ssoToken, app_slug: appSlug }),
+        });
+        const data = await resp.json();
+        if (resp.status === 401) {
+          replayResult.className = "alert alert-red";
+          replayResult.textContent = `Ataque replay bloqueado (HTTP 401): ${data.detail}`;
+        } else {
+          replayResult.className = "alert alert-amber";
+          replayResult.textContent = `Respuesta inesperada HTTP ${resp.status}: ${data.detail || ""}`;
+        }
+      } catch (err) {
+        replayResult.className = "alert alert-red";
+        replayResult.textContent = `Error de red: ${err.message}`;
+      } finally {
+        replayBtn.disabled = false;
+      }
+    });
+
+    exchangeTicket();
+  </script>
+</body>
+</html>

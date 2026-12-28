@@ -1,0 +1,21 @@
+# Entornos virtuales y caché Python
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Secretos, certificados y base de datos local
+.env
+certs/
+dist/
+*.db
+*.sqlite
+*.sqlite3
+*.db-wal
+*.db-shm
+
+# IDEs
+.vscode/
+.idea/
