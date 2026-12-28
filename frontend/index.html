@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PymeGuard IAM — Control de Identidad y Accesos</title>
+  <title>PymeGuard IAM — Control de Identidad y Accesos para Pymes</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -18,250 +18,385 @@
   </script>
 </head>
 <body>
-  <!-- Vista de Autenticación Split-Screen (100vh) -->
-  <section id="auth-view" class="auth-split hidden">
-    <!-- Columna Izquierda: Panel de Marca y Confianza -->
-    <aside class="auth-brand-panel">
-      <div class="brand-panel-top">
-        <span class="brand-logo-mark" aria-hidden="true">
-          <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-            <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" />
-            <path d="M12 14.5V17" />
-          </svg>
-        </span>
+  <!-- Aviso si se abre por file:// en lugar de servidor HTTP -->
+  <div id="file-protocol-warning" class="alert alert-amber hidden" style="margin:12px;">
+    <span>Estás abriendo el archivo localmente vía <code>file://</code>. Para que el inicio de sesión y los módulos JavaScript funcionen, ejecuta <code>.\scripts\iniciar_todo.ps1</code> y abre <code>http://127.0.0.1:5500/index.html</code>.</span>
+  </div>
+  <script>
+    if (window.location.protocol === "file:") {
+      document.getElementById("file-protocol-warning").classList.remove("hidden");
+    }
+  </script>
+
+  <!-- 1. PÁGINA DE INICIO (LANDING PÚBLICA) -->
+  <div id="landing-view" class="landing-shell">
+    <div class="landing-nav-wrap">
+      <header class="landing-nav">
+        <a href="#top" class="landing-brand">
+          <span class="brand-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" />
+            </svg>
+          </span>
+          <span>PymeGuard IAM</span>
+        </a>
+
+        <nav class="landing-links" aria-label="Navegación principal">
+          <a href="#caracteristicas" class="landing-link">Características</a>
+          <a href="#seguridad" class="landing-link">Seguridad</a>
+          <a href="#arquitectura" class="landing-link">Arquitectura</a>
+        </nav>
+
+        <div class="landing-nav-actions">
+          <button id="landing-theme-toggle" class="theme-switch-btn" type="button" aria-label="Cambiar tema">
+            Modo oscuro
+          </button>
+          <button id="open-login-header" class="btn btn-primary" type="button">
+            Iniciar sesión
+          </button>
+        </div>
+      </header>
+    </div>
+
+    <main id="top" class="landing-main">
+      <section class="landing-hero">
         <div>
-          <div class="brand-panel-name">PymeGuard IAM</div>
-          <div class="brand-panel-tag">Identidad y Accesos Corporativos</div>
-        </div>
-      </div>
-
-      <div class="brand-panel-hero">
-        <h1 class="brand-headline">Control de identidad y accesos, sin fricción.</h1>
-        <p class="brand-lead">
-          Plataforma ligera de gobierno de identidades diseñada para proteger aplicaciones, credenciales y auditoría en la Pyme moderna.
-        </p>
-
-        <div class="pillar-list">
-          <div class="pillar-item">
-            <span class="pillar-icon" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
-                <circle cx="9" cy="7" r="4" />
-                <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
-                <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-              </svg>
-            </span>
-            <div>
-              <div class="pillar-title">RBAC y mínimo privilegio</div>
-              <div class="pillar-desc">5 roles jerárquicos con control estricto de permisos.</div>
-            </div>
+          <div class="hero-eyebrow">
+            <span class="status-dot"></span>
+            <span>Gestor de Identidad y Accesos (IAM) para Pymes</span>
           </div>
-
-          <div class="pillar-item">
-            <span class="pillar-icon" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-              </svg>
-            </span>
-            <div>
-              <div class="pillar-title">2FA TOTP &amp; SSO de un solo uso</div>
-              <div class="pillar-desc">Tickets firmados de 60 s con protección anti-replay.</div>
-            </div>
-          </div>
-
-          <div class="pillar-item">
-            <span class="pillar-icon" aria-hidden="true">
-              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
-              </svg>
-            </span>
-            <div>
-              <div class="pillar-title">Offboarding Express &amp; SHA-256</div>
-              <div class="pillar-desc">Revocación instantánea en un clic y bitácora verificable.</div>
-            </div>
-          </div>
-        </div>
-      </div>
-
-      <div class="brand-panel-footer">
-        <span class="spec-pill">Argon2id</span>
-        <span class="spec-pill">JWT HS256</span>
-        <span class="spec-pill">TLS 1.3</span>
-        <span class="spec-pill">RFC 6238</span>
-      </div>
-    </aside>
-
-    <!-- Columna Derecha: Formulario Limpio -->
-    <div class="auth-form-panel">
-      <div class="auth-topbar">
-        <span class="status-pill">
-          <span class="status-dot"></span>
-          <span>Portal Seguro</span>
-        </span>
-        <button id="auth-theme-toggle" class="theme-switch-btn" type="button" aria-label="Cambiar tema">
-          Modo oscuro
-        </button>
-      </div>
-
-      <div class="auth-form-center">
-        <div class="auth-card">
-          <h2 class="auth-heading">Iniciar sesión</h2>
-          <p class="auth-subheading">Ingresa con tu cuenta corporativa para acceder al portal.</p>
-
-          <div id="auth-banner" class="alert hidden" role="alert"></div>
-
-          <!-- Paso 1: Correo y contraseña -->
-          <form id="login-form">
-            <div class="form-group">
-              <label class="form-label" for="login-email">Correo corporativo</label>
-              <div class="input-wrap">
-                <span class="input-leading-icon" aria-hidden="true">
-                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="2" y="4" width="20" height="16" rx="2" />
-                    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
-                  </svg>
-                </span>
-                <input
-                  id="login-email"
-                  class="input has-leading"
-                  type="email"
-                  autocomplete="username"
-                  placeholder="usuario@pymeguard.com"
-                  required
-                />
-              </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label" for="login-password">Contraseña</label>
-              <div class="input-wrap">
-                <span class="input-leading-icon" aria-hidden="true">
-                  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
-                    <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-                    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-                  </svg>
-                </span>
-                <input
-                  id="login-password"
-                  class="input has-leading has-trailing"
-                  type="password"
-                  autocomplete="current-password"
-                  placeholder="••••••••"
-                  required
-                />
-                <button
-                  id="toggle-login-password"
-                  class="input-trailing-btn"
-                  type="button"
-                  aria-label="Mostrar u ocultar contraseña"
-                  title="Mostrar contraseña"
-                ></button>
-              </div>
-            </div>
-
-            <button id="login-submit" class="btn btn-primary btn-lg btn-block" type="submit">
-              Iniciar sesión
+          <h1 class="hero-title">Control de identidad y accesos, sin fricción.</h1>
+          <p class="hero-subtitle">
+            Centraliza quién entra a las aplicaciones de tu empresa, protege cada cuenta con 2FA TOTP, revoca accesos en un clic ante bajas laborales y verifica toda tu auditoría con SHA-256.
+          </p>
+          <div class="hero-cta-row">
+            <button id="open-login-hero" class="btn btn-primary btn-lg" type="button">
+              Iniciar sesión en el portal
             </button>
+            <a href="#caracteristicas" class="btn btn-secondary btn-lg">
+              Explorar capacidades
+            </a>
+          </div>
+          <div class="hero-specs">
+            <span class="hero-spec-chip">Argon2id</span>
+            <span class="hero-spec-chip">JWT HS256</span>
+            <span class="hero-spec-chip">2FA RFC 6238</span>
+            <span class="hero-spec-chip">SSO 60s</span>
+            <span class="hero-spec-chip">Auditoría SHA-256</span>
+          </div>
+        </div>
 
-            <details class="demo-accordion">
-              <summary>Credenciales de prueba (demo)</summary>
-              <div class="demo-grid">
-                <button type="button" class="demo-chip demo-fill" data-role="admin">
-                  <span>Admin</span><span class="demo-chip-role">100</span>
-                </button>
-                <button type="button" class="demo-chip demo-fill" data-role="gerente">
-                  <span>Gerente</span><span class="demo-chip-role">80</span>
-                </button>
-                <button type="button" class="demo-chip demo-fill" data-role="contador">
-                  <span>Contador</span><span class="demo-chip-role">60</span>
-                </button>
-                <button type="button" class="demo-chip demo-fill" data-role="auditor">
-                  <span>Auditor</span><span class="demo-chip-role">50</span>
-                </button>
-                <button type="button" class="demo-chip demo-fill" data-role="empleado">
-                  <span>Empleado</span><span class="demo-chip-role">20</span>
-                </button>
-              </div>
-            </details>
-          </form>
+        <div class="hero-media-card" id="arquitectura">
+          <div class="hero-media-frame">
+            <img
+              src="./assets/iam-reference.jpg"
+              alt="Diagrama de referencia de arquitectura IAM PymeGuard: roles RBAC, MFA, SSO y matriz de permisos"
+            />
+          </div>
+          <div class="hero-media-caption">
+            <span>Referencia visual · Arquitectura PymeGuard IAM</span>
+            <span class="mono-truncate">RBAC + 2FA + SSO + SHA-256</span>
+          </div>
+        </div>
+      </section>
 
-          <!-- Paso 2A: Reto 2FA (TOTP o código de respaldo) -->
-          <form id="challenge-2fa-form" class="hidden">
-            <div class="alert alert-amber">
-              <span>Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.</span>
+      <section id="caracteristicas" class="landing-section">
+        <div class="section-header">
+          <h2 class="section-title">Diseñado para seguridad corporativa real</h2>
+          <p class="section-desc">
+            Controles defensivos listos para operar en pequeñas y medianas empresas sin infraestructura compleja.
+          </p>
+        </div>
+
+        <div id="seguridad" class="features-grid">
+          <article class="card">
+            <div class="card-header">
+              <span class="app-icon-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+                  <circle cx="9" cy="7" r="4" />
+                  <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+                </svg>
+              </span>
+              <span class="badge badge-slate">RBAC</span>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="challenge-code">Código de verificación</label>
+            <h3 class="card-title">5 Roles Jerárquicos</h3>
+            <p class="card-subtitle">
+              Admin, Gerente, Contador, Auditor y Empleado bajo principio estricto de mínimo privilegio.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <span class="app-icon-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <span class="badge badge-slate">RFC 6238</span>
+            </div>
+            <h3 class="card-title">2FA TOTP y Respaldo</h3>
+            <p class="card-subtitle">
+              Secretos cifrados en reposo con Fernet/HKDF, código QR y 8 códigos de recuperación de un solo uso.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <span class="app-icon-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+                  <polyline points="10 17 15 12 10 7" />
+                  <line x1="15" y1="12" x2="3" y2="12" />
+                </svg>
+              </span>
+              <span class="badge badge-slate">SSO</span>
+            </div>
+            <h3 class="card-title">Portal SSO Anti-Replay</h3>
+            <p class="card-subtitle">
+              Tickets firmados de 60 segundos vinculados a la aplicación destino con consumo único en base de datos.
+            </p>
+          </article>
+
+          <article class="card">
+            <div class="card-header">
+              <span class="app-icon-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
+                </svg>
+              </span>
+              <span class="badge badge-slate">SHA-256</span>
+            </div>
+            <h3 class="card-title">Offboarding &amp; Auditoría</h3>
+            <p class="card-subtitle">
+              Revocación atómica inmediata de sesiones en un clic y bitácora inmutable encadenada con SHA-256.
+            </p>
+          </article>
+        </div>
+      </section>
+    </main>
+
+    <footer class="landing-footer">
+      <div class="landing-footer-inner">
+        <span><strong>PymeGuard IAM</strong> — Gestor de Identidad y Accesos</span>
+        <span>Argon2id · JWT HS256 · TLS 1.3 · Auditoría Inmutable</span>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 2. VENTANA MODAL DE INICIO DE SESIÓN (+ 2FA) -->
+  <section id="auth-view" class="login-modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="login-modal-title">
+    <div class="login-modal-window">
+      <!-- Panel Izquierdo de la Ventana con Imagen de Referencia -->
+      <aside class="login-window-visual">
+        <div class="brand-panel-top">
+          <span class="brand-logo-mark" aria-hidden="true">
+            <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" />
+            </svg>
+          </span>
+          <div>
+            <div class="brand-panel-name">PymeGuard IAM</div>
+            <div class="brand-panel-tag">Acceso Corporativo Verificado</div>
+          </div>
+        </div>
+
+        <div class="login-visual-img-wrap">
+          <img
+            src="./assets/iam-reference.jpg"
+            alt="Referencia visual de acceso seguro PymeGuard IAM"
+          />
+        </div>
+
+        <div class="pillar-list" style="gap: 12px;">
+          <div class="pillar-item">
+            <span class="pillar-icon" aria-hidden="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="m9 12 2 2 4-4" />
+              </svg>
+            </span>
+            <div>
+              <div class="pillar-title">Validación inmediata</div>
+              <div class="pillar-desc">Credenciales validadas con Argon2id y acceso directo al dashboard según tu rol.</div>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      <!-- Panel Derecho: Formulario Estructurado -->
+      <div class="login-window-form">
+        <div class="login-window-header">
+          <div>
+            <h2 id="login-modal-title" class="auth-heading">Iniciar sesión</h2>
+            <p class="auth-subheading" style="margin-bottom: 0;">Ingresa tus credenciales para acceder al dashboard.</p>
+          </div>
+          <div style="display:flex; align-items:center; gap:6px;">
+            <button id="auth-theme-toggle" class="theme-switch-btn" type="button" aria-label="Cambiar tema">
+              Tema
+            </button>
+            <button id="close-login-modal" class="btn btn-ghost btn-icon" type="button" aria-label="Cerrar ventana">
+              ✕
+            </button>
+          </div>
+        </div>
+
+        <div id="auth-banner" class="alert hidden" role="alert"></div>
+
+        <!-- Paso 1: Correo y contraseña -->
+        <form id="login-form" novalidate>
+          <div class="form-group">
+            <label class="form-label" for="login-email">Correo corporativo</label>
+            <div class="input-wrap">
+              <span class="input-leading-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="2" y="4" width="20" height="16" rx="2" />
+                  <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+                </svg>
+              </span>
               <input
-                id="challenge-code"
-                class="input input-mono"
-                type="text"
-                placeholder="123456 o ABCD-EFGH"
+                id="login-email"
+                class="input has-leading"
+                type="email"
+                autocomplete="username"
+                placeholder="usuario@pymeguard.com"
                 required
               />
             </div>
-            <button id="challenge-submit" class="btn btn-primary btn-lg btn-block" type="submit">
-              Verificar e ingresar
+            <div id="login-email-error" class="field-error hidden"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="login-password">Contraseña</label>
+            <div class="input-wrap">
+              <span class="input-leading-icon" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+              </span>
+              <input
+                id="login-password"
+                class="input has-leading has-trailing"
+                type="password"
+                autocomplete="current-password"
+                placeholder="••••••••"
+                required
+              />
+              <button
+                id="toggle-login-password"
+                class="input-trailing-btn"
+                type="button"
+                aria-label="Mostrar u ocultar contraseña"
+                title="Mostrar contraseña"
+              ></button>
+            </div>
+            <div id="login-password-error" class="field-error hidden"></div>
+          </div>
+
+          <button id="login-submit" class="btn btn-primary btn-lg btn-block" type="submit">
+            Validar y entrar al dashboard
+          </button>
+
+          <details class="demo-accordion">
+            <summary>Credenciales de prueba (demo)</summary>
+            <div class="demo-grid">
+              <button type="button" class="demo-chip demo-fill" data-role="admin">
+                <span>Admin</span><span class="demo-chip-role">100</span>
+              </button>
+              <button type="button" class="demo-chip demo-fill" data-role="gerente">
+                <span>Gerente</span><span class="demo-chip-role">80</span>
+              </button>
+              <button type="button" class="demo-chip demo-fill" data-role="contador">
+                <span>Contador</span><span class="demo-chip-role">60</span>
+              </button>
+              <button type="button" class="demo-chip demo-fill" data-role="auditor">
+                <span>Auditor</span><span class="demo-chip-role">50</span>
+              </button>
+              <button type="button" class="demo-chip demo-fill" data-role="empleado">
+                <span>Empleado</span><span class="demo-chip-role">20</span>
+              </button>
+            </div>
+          </details>
+        </form>
+
+        <!-- Paso 2A: Reto 2FA (TOTP o código de respaldo) -->
+        <form id="challenge-2fa-form" class="hidden">
+          <div class="alert alert-amber">
+            <span>Ingresa el código de 6 dígitos de tu app autenticadora o un código de respaldo.</span>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="challenge-code">Código de verificación</label>
+            <input
+              id="challenge-code"
+              class="input input-mono"
+              type="text"
+              placeholder="123456 o ABCD-EFGH"
+              required
+            />
+          </div>
+          <button id="challenge-submit" class="btn btn-primary btn-lg btn-block" type="submit">
+            Verificar y entrar al dashboard
+          </button>
+          <button id="challenge-back" class="btn btn-ghost btn-block btn-sm" type="button" style="margin-top: 10px;">
+            Volver al formulario
+          </button>
+        </form>
+
+        <!-- Paso 2B: Asistente guiado de configuración obligatoria 2FA -->
+        <div id="setup-2fa-wizard" class="hidden">
+          <div class="alert alert-amber">
+            <span>Tu organización exige configurar 2FA antes de continuar.</span>
+          </div>
+          <p class="card-subtitle" style="margin-bottom: 8px;">
+            <strong>Paso 1:</strong> Escanea el código QR con Google Authenticator y guarda tus 8 códigos de respaldo.
+          </p>
+          <div class="qr-box">
+            <img id="wizard-qr-img" alt="Código QR TOTP" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Clave manual (si no puedes escanear el QR)</label>
+            <input id="wizard-secret" class="input input-mono" type="text" readonly />
+          </div>
+          <div class="form-group">
+            <div style="display: flex; align-items: center; justify-content: space-between;">
+              <label class="form-label">Códigos de respaldo (un solo uso)</label>
+              <button id="wizard-copy-codes" class="btn btn-secondary btn-sm" type="button">
+                Copiar códigos
+              </button>
+            </div>
+            <div id="wizard-backup-codes" class="backup-grid"></div>
+          </div>
+          <form id="wizard-verify-form">
+            <p class="card-subtitle" style="margin-bottom: 8px;">
+              <strong>Paso 2:</strong> Ingresa el primer código de 6 dígitos generado por tu app.
+            </p>
+            <div class="form-group">
+              <input
+                id="wizard-verify-code"
+                class="input input-mono"
+                type="text"
+                maxlength="6"
+                placeholder="000000"
+                required
+              />
+            </div>
+            <button class="btn btn-primary btn-lg btn-block" type="submit">
+              Activar 2FA y entrar al dashboard
             </button>
-            <button id="challenge-back" class="btn btn-ghost btn-block btn-sm" type="button" style="margin-top: 10px;">
-              Volver al inicio de sesión
+            <button id="wizard-back" class="btn btn-ghost btn-block btn-sm" type="button" style="margin-top: 8px;">
+              Cancelar
             </button>
           </form>
-
-          <!-- Paso 2B: Asistente guiado de configuración obligatoria 2FA -->
-          <div id="setup-2fa-wizard" class="hidden">
-            <div class="alert alert-amber">
-              <span>Tu organización exige configurar 2FA antes de continuar.</span>
-            </div>
-            <p class="card-subtitle" style="margin-bottom: 8px;">
-              <strong>Paso 1:</strong> Escanea el código QR con Google Authenticator y guarda tus 8 códigos de respaldo.
-            </p>
-            <div class="qr-box">
-              <img id="wizard-qr-img" alt="Código QR TOTP" />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Clave manual (si no puedes escanear el QR)</label>
-              <input id="wizard-secret" class="input input-mono" type="text" readonly />
-            </div>
-            <div class="form-group">
-              <div style="display: flex; align-items: center; justify-content: space-between;">
-                <label class="form-label">Códigos de respaldo (un solo uso)</label>
-                <button id="wizard-copy-codes" class="btn btn-secondary btn-sm" type="button">
-                  Copiar códigos
-                </button>
-              </div>
-              <div id="wizard-backup-codes" class="backup-grid"></div>
-            </div>
-            <form id="wizard-verify-form">
-              <p class="card-subtitle" style="margin-bottom: 8px;">
-                <strong>Paso 2:</strong> Ingresa el primer código de 6 dígitos generado por tu app.
-              </p>
-              <div class="form-group">
-                <input
-                  id="wizard-verify-code"
-                  class="input input-mono"
-                  type="text"
-                  maxlength="6"
-                  placeholder="000000"
-                  required
-                />
-              </div>
-              <button class="btn btn-primary btn-lg btn-block" type="submit">
-                Activar 2FA y entrar
-              </button>
-              <button id="wizard-back" class="btn btn-ghost btn-block btn-sm" type="button" style="margin-top: 8px;">
-                Cancelar
-              </button>
-            </form>
-          </div>
         </div>
       </div>
     </div>
   </section>
 
-  <!-- Workspace Principal con Sidebar -->
+  <!-- 3. DASHBOARD / WORKSPACE PRINCIPAL CON SIDEBAR -->
   <div id="workspace-view" class="workspace-shell hidden">
     <div id="sidebar-overlay" class="sidebar-overlay"></div>
 

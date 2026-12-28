@@ -37,6 +37,7 @@ import {
 } from "./ui.js";
 
 const THEME_BUTTON_IDS = [
+  "landing-theme-toggle",
   "auth-theme-toggle",
   "workspace-theme-toggle",
   "mobile-theme-toggle",
@@ -87,12 +88,57 @@ function switchAuthStep(step) {
   document.getElementById("setup-2fa-wizard").classList.toggle("hidden", step !== "setup");
 }
 
+function clearLoginFieldErrors() {
+  const emailInput = document.getElementById("login-email");
+  const pwdInput = document.getElementById("login-password");
+  const emailErr = document.getElementById("login-email-error");
+  const pwdErr = document.getElementById("login-password-error");
+  if (emailInput) emailInput.classList.remove("input-invalid");
+  if (pwdInput) pwdInput.classList.remove("input-invalid");
+  if (emailErr) {
+    emailErr.textContent = "";
+    emailErr.classList.add("hidden");
+  }
+  if (pwdErr) {
+    pwdErr.textContent = "";
+    pwdErr.classList.add("hidden");
+  }
+}
+
+function setFieldError(inputId, errorId, message) {
+  const input = document.getElementById(inputId);
+  const errEl = document.getElementById(errorId);
+  if (input) input.classList.add("input-invalid");
+  if (errEl) {
+    errEl.textContent = message;
+    errEl.classList.remove("hidden");
+  }
+}
+
+function showLandingView() {
+  state.user = null;
+  document.getElementById("workspace-view").classList.add("hidden");
+  document.getElementById("auth-view").classList.add("hidden");
+  document.getElementById("landing-view").classList.remove("hidden");
+}
+
+function closeLoginModal() {
+  document.getElementById("auth-view").classList.add("hidden");
+  clearLoginFieldErrors();
+  showAuthBanner("");
+}
+
 function showAuthView(bannerMessage = "", bannerVariant = "red") {
   state.user = null;
   document.getElementById("workspace-view").classList.add("hidden");
+  document.getElementById("landing-view").classList.remove("hidden");
   document.getElementById("auth-view").classList.remove("hidden");
   switchAuthStep("login");
+  clearLoginFieldErrors();
   showAuthBanner(bannerMessage, bannerVariant);
+
+  const emailEl = document.getElementById("login-email");
+  if (emailEl) window.setTimeout(() => emailEl.focus(), 60);
 
   if (!bannerMessage && isGitHubPages()) {
     checkBackendReachable().then((reachable) => {
@@ -114,6 +160,7 @@ async function enterWorkspace() {
     state.setupToken = null;
     showAuthBanner("");
 
+    document.getElementById("landing-view").classList.add("hidden");
     document.getElementById("auth-view").classList.add("hidden");
     document.getElementById("workspace-view").classList.remove("hidden");
 
@@ -202,6 +249,29 @@ function closeMobileDrawer() {
 }
 
 function bindAuthEvents() {
+  const openHeaderBtn = document.getElementById("open-login-header");
+  const openHeroBtn = document.getElementById("open-login-hero");
+  const closeModalBtn = document.getElementById("close-login-modal");
+  const authBackdrop = document.getElementById("auth-view");
+
+  if (openHeaderBtn) openHeaderBtn.addEventListener("click", () => showAuthView());
+  if (openHeroBtn) openHeroBtn.addEventListener("click", () => showAuthView());
+  if (closeModalBtn) closeModalBtn.addEventListener("click", closeLoginModal);
+  if (authBackdrop) {
+    authBackdrop.addEventListener("click", (e) => {
+      if (e.target === authBackdrop) closeLoginModal();
+    });
+  }
+  document.addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      authBackdrop &&
+      !authBackdrop.classList.contains("hidden")
+    ) {
+      closeLoginModal();
+    }
+  });
+
   const togglePwdBtn = document.getElementById("toggle-login-password");
   const loginPwdInput = document.getElementById("login-password");
   if (togglePwdBtn && loginPwdInput) {
@@ -224,20 +294,42 @@ function bindAuthEvents() {
       if (!creds) return;
       document.getElementById("login-email").value = creds.email;
       document.getElementById("login-password").value = creds.password;
+      clearLoginFieldErrors();
       showAuthBanner("");
     });
   });
 
   document.getElementById("login-form").addEventListener("submit", async (e) => {
     e.preventDefault();
+    clearLoginFieldErrors();
+    showAuthBanner("");
+
     const submitBtn = document.getElementById("login-submit");
     const email = document.getElementById("login-email").value.trim();
     const password = document.getElementById("login-password").value;
 
+    let validInput = true;
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      setFieldError(
+        "login-email",
+        "login-email-error",
+        "Ingresa un correo corporativo válido (ej. usuario@pymeguard.com)."
+      );
+      validInput = false;
+    }
+    if (!password) {
+      setFieldError(
+        "login-password",
+        "login-password-error",
+        "Ingresa tu contraseña."
+      );
+      validInput = false;
+    }
+    if (!validInput) return;
+
     submitBtn.disabled = true;
     submitBtn.classList.add("btn-loading");
-    submitBtn.textContent = "Verificando...";
-    showAuthBanner("");
+    submitBtn.textContent = "Validando...";
 
     try {
       const data = await apiRequest("/auth/login", {
@@ -261,13 +353,17 @@ function bindAuthEvents() {
 
       setTokens(data.access_token, data.refresh_token);
       state.activeView = "portal";
+      showToast("Inicio de sesión exitoso.", "success");
       await enterWorkspace();
     } catch (err) {
-      showAuthBanner(err.detail || "No fue posible iniciar sesión.", err.status === 0 && isGitHubPages() ? "amber" : "red");
+      showAuthBanner(
+        err.detail || "No fue posible iniciar sesión.",
+        err.status === 0 && isGitHubPages() ? "amber" : "red"
+      );
     } finally {
       submitBtn.disabled = false;
       submitBtn.classList.remove("btn-loading");
-      submitBtn.textContent = "Iniciar sesión";
+      submitBtn.textContent = "Validar y entrar al dashboard";
     }
   });
 
@@ -340,7 +436,8 @@ function bindAuthEvents() {
       // Ignora fallo de red al cerrar sesión localmente
     } finally {
       clearTokens();
-      showAuthView("Sesión cerrada correctamente.", "green");
+      showLandingView();
+      showToast("Sesión cerrada correctamente.", "success");
     }
   });
 }
@@ -1545,7 +1642,7 @@ function init() {
   if (getAccessToken()) {
     enterWorkspace();
   } else {
-    showAuthView();
+    showLandingView();
   }
 }
 
