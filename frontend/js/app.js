@@ -11,10 +11,13 @@ import {
   ROLE_DESCRIPTIONS,
 } from "./config.js";
 import {
+  GITHUB_PAGES_BACKEND_NOTICE,
   apiRequest,
+  checkBackendReachable,
   clearTokens,
   downloadAuthenticatedFile,
   getAccessToken,
+  isGitHubPages,
   setSessionRevokedHandler,
   setTokens,
 } from "./api.js";
@@ -88,6 +91,17 @@ function showAuthView(bannerMessage = "", bannerVariant = "red") {
   document.getElementById("auth-view").classList.remove("hidden");
   switchAuthStep("login");
   showAuthBanner(bannerMessage, bannerVariant);
+
+  if (!bannerMessage && isGitHubPages()) {
+    checkBackendReachable().then((reachable) => {
+      if (!reachable && !state.user) {
+        const banner = document.getElementById("auth-banner");
+        if (banner && banner.classList.contains("hidden")) {
+          showAuthBanner(GITHUB_PAGES_BACKEND_NOTICE, "amber");
+        }
+      }
+    });
+  }
 }
 
 async function enterWorkspace() {
@@ -105,7 +119,8 @@ async function enterWorkspace() {
     navigateTo(state.activeView || "portal");
   } catch (err) {
     clearTokens();
-    showAuthView(err.detail || "No se pudo validar tu sesión.", "red");
+    const variant = err.status === 0 && isGitHubPages() ? "amber" : "red";
+    showAuthView(err.detail || "No se pudo validar tu sesión.", variant);
   }
 }
 

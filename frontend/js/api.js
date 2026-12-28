@@ -11,6 +11,29 @@ import { API_BASE_URL } from "./config.js";
 const ACCESS_KEY = "pymeguard_access_token";
 const REFRESH_KEY = "pymeguard_refresh_token";
 
+export const GITHUB_PAGES_BACKEND_NOTICE =
+  "La interfaz está en línea en GitHub Pages. Para iniciar sesión, ejecuta el backend local (scripts/iniciar_todo.ps1) o conecta una URL pública en frontend/js/config.js.";
+
+export function isGitHubPages() {
+  return typeof window !== "undefined" && window.location.hostname.endsWith("github.io");
+}
+
+export async function checkBackendReachable(timeoutMs = 1500) {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    const resp = await fetch(`${API_BASE_URL}/health`, {
+      method: "GET",
+      signal: controller.signal,
+    });
+    return resp.ok;
+  } catch {
+    return false;
+  } finally {
+    window.clearTimeout(timer);
+  }
+}
+
 let refreshPromise = null;
 let onSessionRevoked = null;
 
@@ -116,11 +139,19 @@ export async function apiRequest(path, options = {}) {
     headers["Authorization"] = `Bearer ${tokenToUse}`;
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
-    method,
-    headers,
-    body: body !== undefined ? JSON.stringify(body) : undefined,
-  });
+  let response;
+  try {
+    response = await fetch(`${API_BASE_URL}${path}`, {
+      method,
+      headers,
+      body: body !== undefined ? JSON.stringify(body) : undefined,
+    });
+  } catch {
+    const msg = isGitHubPages()
+      ? GITHUB_PAGES_BACKEND_NOTICE
+      : "No se pudo conectar con el servidor backend. Verifica que FastAPI esté encendido.";
+    throw new ApiError(0, msg);
+  }
 
   if (response.status === 401 && auth && !customToken && retryOn401) {
     const refreshed = await refreshSession();
