@@ -1,107 +1,151 @@
 # PymeGuard IAM
 
-Gestor de Identidad y Accesos (IAM) ligero para Pymes, diseñado con enfoque de ciberseguridad defensiva, arquitectura modular en FastAPI + SQLAlchemy 2.0 + SQLite, hashing Argon2id, tokens JWT con rotación y control de acceso basado en roles (RBAC).
+![Python 3.12](https://img.shields.io/badge/Python-3.12-0a0a0a?style=flat-square)
+![FastAPI](https://img.shields.io/badge/FastAPI-0.115-0a0a0a?style=flat-square)
+![SQLite WAL](https://img.shields.io/badge/SQLite-WAL%20%2B%20SQLAlchemy%202.0-0a0a0a?style=flat-square)
+![Argon2id](https://img.shields.io/badge/Hashing-Argon2id-0a0a0a?style=flat-square)
+![2FA TOTP](https://img.shields.io/badge/2FA-TOTP%20RFC%206238-0a0a0a?style=flat-square)
+![Auditoria SHA-256](https://img.shields.io/badge/Auditor%C3%ADa-SHA--256%20Inmutable-0a0a0a?style=flat-square)
+
+**PymeGuard IAM** es un Gestor de Identidad y Accesos (IAM) ligero diseñado para pequeñas y medianas empresas (Pymes). Resuelve problemas críticos de ciberseguridad cotidiana —contraseñas débiles o compartidas, exceso de privilegios, ausencia de segundo factor, demoras al revocar cuentas en bajas laborales y falta de trazabilidad— mediante una arquitectura modular en **FastAPI + SQLite** y un **frontend web desacoplado** de alto contraste en blanco y negro.
 
 ---
 
-## Estructura del Proyecto (Fase 1)
+## Funcionalidades implementadas
+
+- **Control de Acceso Basado en Roles (RBAC):** 5 roles jerárquicos bajo principio de mínimo privilegio (`admin` = 100, `gerente` = 80, `contador` = 60, `auditor` = 50, `empleado` = 20).
+- **Autenticación segura y endurecida:**
+  - Hashing **Argon2id** (`argon2-cffi`) con política robusta de contraseñas y verificación en tiempo constante con hash ficticio anti-enumeración.
+  - **JWT HS256** de corta duración (15 min) con `token_version` (`tv`) verificado en base de datos en cada petición.
+  - **Refresh tokens** (7 días) almacenados como digest HMAC-SHA256 con rotación obligatoria y detección de reutilización.
+  - **Rate limiter en memoria** para `/auth/login` y `/auth/login/2fa` (HTTP `429` + `Retry-After` tras 5 intentos fallidos consecutivos en 60 s) y cabeceras defensivas (`X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy: no-referrer`, `HSTS` en HTTPS).
+- **Segundo Factor 2FA TOTP (RFC 6238):**
+  - Compatible con Google Authenticator mediante QR PNG (`base64`) y clave manual.
+  - Secreto `totp_secret` cifrado en reposo con **Fernet** y clave derivada por **HKDF-SHA256**.
+  - 8 códigos de respaldo de un solo uso almacenados con HMAC-SHA256 y política `totp_required` administrable (incluyendo restablecimiento por pérdida de dispositivo).
+- **Portal de Servicios y SSO básico:**
+  - Muestra únicamente aplicaciones autorizadas al rol del usuario (`role_apps`).
+  - Emisión de tickets SSO firmados (`type="sso_ticket"`, TTL 60 s, audiencia `aud` vinculada a `app_slug`, `jti` de un solo uso en `sso_tickets`) con validación en `POST /sso/exchange` y simulador interactivo `app-viewer.html` con prueba anti-replay.
+- **Offboarding Express en un clic (`POST /users/{id}/offboard`):**
+  - En una única transacción atómica desactiva la cuenta (`is_active=false`), incrementa `token_version`, revoca todos los `refresh_tokens` activos, invalida `sso_tickets` pendientes y registra `user.offboarded`.
+- **Bitácora de Auditoría Inmutable SHA-256:**
+  - API estrictamente de solo lectura (`GET /audit/logs`, `/audit/verify`, `/audit/export`), sin endpoints `PUT/PATCH/DELETE`.
+  - Cadena criptográfica `prev_hash` -> `current_hash` desde `GENESIS_HASH`, detección de alteraciones indicando `broken_at_id`, redacción automática de secretos y exportación descargable en CSV y JSON.
+- **Frontend web desacoplado y soporte TLS 1.3:**
+  - Interfaz minimalista en blanco y negro (HTML5 + CSS3 + JS vanilla modular, sin paso de compilación) con modo claro/oscuro, *debounce* de búsqueda y cierre de modales con `Escape`.
+  - Scripts para certificado TLS local (`cryptography`) y guías de producción TLS 1.3 + HSTS con Caddy y Nginx.
+
+---
+
+## Estructura del proyecto
 
 ```text
 pymeguard-iam/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py              # Entrada FastAPI, CORS, cabeceras seguras y healthcheck
-│   │   ├── config.py            # Variables de entorno (.env), secretos, TTLs de tokens
-│   │   ├── database.py          # Conexión SQLite (SQLAlchemy 2.0) y creación de tablas
-│   │   ├── models.py            # Modelos ORM completos (listos para Fases 1-5)
+│   │   ├── __init__.py
+│   │   ├── main.py              # Entrada FastAPI, CORS, cabeceras seguras y /health
+│   │   ├── config.py            # Configuración validada (.env, TTLs, rate limit, CORS)
+│   │   ├── database.py          # Conexión SQLite (WAL, foreign_keys=ON) e índices
+│   │   ├── models.py            # Modelos ORM (Role, User, RefreshToken, App, SSOTicket, TotpBackupCode, AuditLog)
 │   │   ├── schemas.py           # Esquemas Pydantic v2 y política de contraseñas
-│   │   ├── security.py          # Argon2id, HMAC-SHA256 y JWT access/refresh
+│   │   ├── security.py          # Argon2id, Fernet/HKDF, HMAC-SHA256 y JWT HS256
+│   │   ├── rate_limiter.py      # Limitador en memoria contra fuerza bruta
+│   │   ├── audit.py             # Servicio inmutable de cadena SHA-256 y verificación
 │   │   ├── dependencies.py      # get_current_user (token_version) y require_roles RBAC
-│   │   ├── audit.py             # Servicio de auditoría inmutable con cadena SHA-256
-│   │   ├── routers/
-│   │   │   ├── auth.py          # /auth/login, /auth/refresh, /auth/logout, /auth/me, /auth/change-password
-│   │   │   ├── totp.py          # /auth/2fa/setup, /auth/2fa/verify, /auth/login/2fa, /auth/2fa/disable
-│   │   │   ├── portal.py        # /portal/apps, /sso/launch/{app_slug}, /sso/exchange, /apps
-│   │   │   ├── audit.py         # /audit/logs, /audit/verify, /audit/export (solo lectura)
-│   │   │   └── users.py         # /users (CRUD, rol, 2FA, /offboard y /reactivate)
+│   │   └── routers/
+│   │       ├── __init__.py
+│   │       ├── auth.py          # Login, refresh rotation, logout, /me y change-password
+│   │       ├── totp.py          # Setup QR, verify, login/2fa y disable 2FA
+│   │       ├── portal.py        # /portal/apps, /sso/launch, /sso/exchange y /apps
+│   │       ├── audit.py         # /audit/logs, /audit/verify y /audit/export (CSV/JSON)
+│   │       └── users.py         # CRUD, cambio de rol, política 2FA, /offboard y /reactivate
 │   ├── tests/
-│   │   └── test_phase1.py       # Suite automatizada de verificación de Fase 1
-│   ├── test_phase2.py           # Suite automatizada de verificación de Fase 2 (2FA TOTP)
-│   ├── test_phase3.py           # Suite automatizada de verificación de Fase 3 (Portal y SSO)
-│   ├── test_phase4.py           # Suite automatizada de verificación de Fase 4 (Offboarding y SHA-256)
-│   ├── seed.py                  # Script idempotente con roles, apps demo y usuarios
+│   │   └── test_phase1.py       # Pruebas de autenticación base, JWT y RBAC
+│   ├── test_phase2.py           # Pruebas de 2FA TOTP, códigos de respaldo y reset
+│   ├── test_phase3.py           # Pruebas de Portal SSO, audiencia y anti-replay
+│   ├── test_phase4.py           # Pruebas de Offboarding Express y auditoría SHA-256
+│   ├── test_hardening.py        # Pruebas de rate limiting 429 y cabeceras HTTP
+│   ├── pytest.ini               # Configuración de pytest (0 warnings)
+│   ├── seed.py                  # Script idempotente con roles, apps y usuarios demo
 │   ├── requirements.txt
 │   └── .env.example
-├── frontend/                    # Frontend web desacoplado (HTML5 + CSS3 + JS Vanilla)
-│   ├── index.html               # SPA principal (Login, 2FA y Panel corporativo)
-│   ├── app-viewer.html          # Simulador de app destino para pruebas SSO
-│   ├── css/styles.css           # Sistema de diseño minimalista light/dark
-│   └── js/                      # config.js, api.js, ui.js, app.js
-├── docs/                        # Documentación, manual de uso, guion de defensa y evidencias
+├── frontend/
+│   ├── index.html               # SPA principal (Login, 2FA y Workspace)
+│   ├── app-viewer.html          # Simulador de app corporativa destino para SSO
+│   ├── css/
+│   │   └── styles.css           # Sistema de diseño B&N de alto contraste (light/dark)
+│   └── js/
+│       ├── config.js            # API_BASE_URL configurable en un solo lugar
+│       ├── api.js               # Cliente fetch con Bearer, refresh mutex y manejo 401
+│       ├── ui.js                # Toasts, modales, debounce, escapeHtml y tema
+│       └── app.js               # Controlador de vistas y eventos
+├── docs/
+│   ├── BENCHMARK_CONCURRENCIA.md
 │   ├── CREDENCIALES_DE_PRUEBA.md
 │   ├── GUION_DEFENSA_TECNICA.md
 │   ├── LOGS_AUDITORIA_MUESTRA.csv
 │   ├── LOGS_AUDITORIA_MUESTRA.json
 │   ├── MANUAL_DE_USO.md
 │   └── TLS_1_3.md
-└── scripts/                     # Scripts de arranque, TLS local y empaquetado
-    ├── README_SCRIPTS.md
-    ├── empaquetar_zip.ps1
-    ├── generar_cert_tls.py
-    ├── iniciar_https.ps1
-    └── iniciar_todo.ps1
+├── scripts/
+│   ├── README_SCRIPTS.md
+│   ├── benchmark_api.py         # Benchmark concurrente (asyncio + httpx)
+│   ├── empaquetar_zip.ps1       # Empaquetado limpio en dist/PymeGuard-IAM-Entrega.zip
+│   ├── generar_cert_tls.py      # Certificado TLS autofirmado local con cryptography
+│   ├── iniciar_https.ps1        # Arranque del backend con HTTPS local
+│   └── iniciar_todo.ps1         # Arranque en 1 clic (Backend + Frontend + navegador)
+├── .gitignore
+└── README.md
 ```
 
 ---
 
-## Instalación y Configuración
+## Inicio rápido en 1 clic (Windows PowerShell)
 
-### 1. Crear entorno virtual e instalar dependencias
-
-Desde PowerShell en `pymeguard-iam/backend`:
+### 1. Preparación única del entorno virtual
 
 ```powershell
 cd backend
 python -m venv .venv
-.\.venv\Scripts\Activate.ps1
-pip install -r requirements.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements.txt
+cd ..
 ```
 
-### 2. Configurar variables de entorno (`.env`)
-
-Copia la plantilla `.env.example` a `.env` y genera un secreto criptográfico robusto para `JWT_SECRET_KEY`:
+### 2. Arranque automático (`iniciar_todo.ps1`)
 
 ```powershell
-Copy-Item .env.example .env
-python -c "import secrets; print(secrets.token_urlsafe(64))"
+.\scripts\iniciar_todo.ps1
 ```
 
-Pega el valor generado en `JWT_SECRET_KEY=` dentro de `backend\.env`.
+Este script verifica `.venv`, crea `backend\.env` con un secreto aleatorio si no existe, siembra `backend\pymeguard.db` ejecutando `seed.py` si hace falta, abre dos ventanas PowerShell (Backend en `http://127.0.0.1:8000` y Frontend en `http://127.0.0.1:5500`) y abre el navegador automáticamente en `http://127.0.0.1:5500/index.html`.
 
-### 3. Sembrar la base de datos SQLite
+### Opción manual (2 terminales PowerShell)
 
-Ejecuta el script idempotente `seed.py`:
+**Terminal 1 — Backend FastAPI:**
+```powershell
+cd backend
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
+```
+
+**Terminal 2 — Frontend estático:**
+```powershell
+cd frontend
+..\backend\.venv\Scripts\python.exe -m http.server 5500 --bind 127.0.0.1
+```
+
+### Opción HTTPS local (TLS)
 
 ```powershell
-python seed.py
+.\scripts\iniciar_https.ps1
 ```
-
-Esto crea `pymeguard.db` e inserta los 5 roles (`admin`, `gerente`, `contador`, `auditor`, `empleado`), 4 aplicaciones demo bajo principio de mínimo privilegio y 5 usuarios de prueba.
-
-### 4. Ejecutar el servidor FastAPI
-
-```powershell
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
-```
-
-- Documentación interactiva Swagger UI: `http://127.0.0.1:8000/docs`
-- Healthcheck: `http://127.0.0.1:8000/health`
+Al usar HTTPS local, cambia `API_BASE_URL` a `"https://127.0.0.1:8000"` en [frontend/js/config.js](frontend/js/config.js). Consulta el detalle completo y la configuración recomendada de producción (Caddy / Nginx forzando `TLSv1.3` + HSTS) en [docs/TLS_1_3.md](docs/TLS_1_3.md).
 
 ---
 
-## Credenciales de Prueba (Desarrollo Local)
+## Credenciales de prueba (solo entorno local/demo)
 
-> **Advertencia de seguridad:** Estas cuentas y contraseñas son únicamente para entorno de desarrollo y pruebas locales. Cámbialas o desactívalas antes de cualquier despliegue real.
+> **Advertencia:** Estas cuentas existen únicamente para pruebas locales y demostración. En producción deben rotarse en el primer ingreso. Ver matriz completa de permisos y apps en [docs/CREDENCIALES_DE_PRUEBA.md](docs/CREDENCIALES_DE_PRUEBA.md).
 
 | Rol | Nivel | Correo | Contraseña |
 | --- | :---: | --- | --- |
@@ -113,63 +157,49 @@ uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 
 ---
 
-## Verificación Automatizada
+## Pruebas y rendimiento
 
-Con el entorno virtual activado en `backend/`:
+### Suite automatizada (`pytest`)
+
+Desde `backend/`:
 
 ```powershell
-pytest -v
+.\.venv\Scripts\python.exe -m pytest -v
+```
+
+Resultado verificado: **`30 passed in 9.53s`** (**0 fallos y 0 warnings**) cubriendo `tests/test_phase1.py`, `test_phase2.py`, `test_phase3.py`, `test_phase4.py` y `test_hardening.py`.
+
+### Benchmark de concurrencia (20 peticiones simultáneas)
+
+Ejecutado con [scripts/benchmark_api.py](scripts/benchmark_api.py) sobre Uvicorn + SQLite WAL (reporte completo en [docs/BENCHMARK_CONCURRENCIA.md](docs/BENCHMARK_CONCURRENCIA.md)):
+
+| Endpoint | Éxito | p50 (ms) | p95 (ms) | Máximo (ms) |
+| --- | :---: | ---: | ---: | ---: |
+| `GET /health` | 100.0% | 46.26 | 54.74 | 55.70 |
+| `POST /auth/login` | 100.0% | 254.75 | 316.89 | 332.86 |
+| `GET /portal/apps` | 100.0% | 33.79 | 47.10 | 47.21 |
+| `GET /audit/logs` | 100.0% | 34.11 | 50.52 | 51.52 |
+
+---
+
+## Entregables y documentación
+
+- [Manual de Uso](docs/MANUAL_DE_USO.md)
+- [Guion de Defensa Técnica](docs/GUION_DEFENSA_TECNICA.md)
+- [Credenciales de Prueba](docs/CREDENCIALES_DE_PRUEBA.md)
+- [Arquitectura TLS 1.3](docs/TLS_1_3.md)
+- [Benchmark de Concurrencia](docs/BENCHMARK_CONCURRENCIA.md)
+- Evidencias reales de auditoría SHA-256: [CSV](docs/LOGS_AUDITORIA_MUESTRA.csv) | [JSON](docs/LOGS_AUDITORIA_MUESTRA.json)
+- Guía de scripts operativos: [scripts/README_SCRIPTS.md](scripts/README_SCRIPTS.md)
+
+Para generar un paquete limpio de entrega (`dist/PymeGuard-IAM-Entrega.zip`, excluyendo `.venv/`, `.env`, `certs/`, cachés y archivos temporales SQLite):
+
+```powershell
+.\scripts\empaquetar_zip.ps1
 ```
 
 ---
 
-## Guía Rápida de 2FA (TOTP - Fase 2)
+## Nota sobre GitHub Pages
 
-Los usuarios creados por `seed.py` inician con `totp_enabled=false` para facilitar pruebas directas, y pueden activar su segundo factor en cualquier momento:
-
-1. **Enrolamiento opcional (usuario autenticado):**
-   - Inicia sesión en `POST /auth/login` para obtener tu `access_token`.
-   - Llama a `POST /auth/2fa/setup` con `Authorization: Bearer <access_token>` para recibir la imagen QR (`qr_code_data_url`), la URI `otpauth://` y los 8 códigos de respaldo de un solo uso.
-   - Escanea el QR con Google Authenticator (u otra app TOTP RFC 6238) y confirma el primer código de 6 dígitos en `POST /auth/2fa/verify`.
-2. **Inicio de sesión con 2FA:**
-   - `POST /auth/login` devolverá `requires_2fa: true` y un `challenge_token` (válido por 5 minutos).
-   - Completa la sesión enviando `{ "challenge_token": "...", "code": "123456" }` (o uno de tus códigos de respaldo) a `POST /auth/login/2fa`.
-3. **Política obligatoria y recuperación (solo `admin`):**
-   - Exigir 2FA a un usuario: `PATCH /users/{user_id}/2fa-policy` con `{ "totp_required": true }`. En su próximo login recibirá `requires_2fa_setup: true` y un `setup_token` (10 min) para completar `/auth/2fa/setup` y `/auth/2fa/verify`.
-   - Restablecer dispositivo perdido: `PATCH /users/{user_id}/2fa-policy` con `{ "reset_2fa": true }`.
-
----
-
-## Portal de Aplicaciones y SSO (Fase 3)
-
-- `GET /portal/apps`: lista únicamente las aplicaciones activas autorizadas para el rol del usuario autenticado.
-- `POST /sso/launch/{app_slug}`: genera un ticket JWT de un solo uso (`sso_token`, TTL 60 segundos, audiencia `aud=app_slug`) y devuelve `redirect_url`.
-- `POST /sso/exchange`: consume el ticket SSO verificando firma, audiencia, vigencia, un solo uso (`sso_tickets.used`) y estado activo del usuario/rol.
-- `GET /apps` y `PUT /apps/{app_id}/roles`: permiten consultar y administrar la matriz de acceso en `role_apps`.
-
----
-
-## Offboarding Express y Auditoría Inmutable (Fase 4)
-
-- `POST /users/{user_id}/offboard` (solo `admin`): revoca de forma atómica cuenta (`is_active=false`), access tokens (`token_version += 1`), refresh tokens activos y tickets SSO pendientes.
-- `POST /users/{user_id}/reactivate` (solo `admin`): reactiva la cuenta y registra `user.reactivated`.
-- `GET /audit/logs` (`admin`, `auditor`): consulta paginada y filtrada de eventos encadenados con SHA-256.
-- `GET /audit/verify` (`admin`, `auditor`): verifica la integridad criptográfica de toda la cadena en `audit_logs`.
-- `GET /audit/export?format=csv|json` (`admin`, `auditor`): descarga evidencias en CSV o JSON.
-
----
-
-## Frontend Web Desacoplado (Fase 5)
-
-En una segunda terminal PowerShell desde `pymeguard-iam\frontend`:
-
-```powershell
-cd frontend
-python -m http.server 5500
-```
-
-Luego abre `http://127.0.0.1:5500/index.html` en tu navegador (con el backend ejecutándose en `http://127.0.0.1:8000`).
-
-
-
-
+GitHub Pages únicamente sirve contenido estático (`frontend/`) y **no puede ejecutar Python ni el servidor FastAPI**. Para utilizar la aplicación completa (autenticación, 2FA, SSO, Offboarding y auditoría SHA-256), es necesario ejecutar el backend en local o desplegarlo en un servidor Python compatible.
