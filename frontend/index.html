@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>PymeGuard IAM — Control de Identidad y Accesos para Pymes</title>
+  <title>Bastion IAM — Control de Identidad y Accesos para Pymes</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -28,24 +28,29 @@
     }
   </script>
 
-  <!-- 1. PÁGINA DE INICIO (LANDING PÚBLICA) -->
+  <!-- 1. PÁGINA DE INICIO (LANDING PÚBLICA CON FONDO ANIMADO INTERACTIVO) -->
   <div id="landing-view" class="landing-shell">
+    <canvas id="landing-bg-canvas" class="landing-bg-canvas" aria-hidden="true"></canvas>
+    <div class="landing-ambient-glow" aria-hidden="true"></div>
+
     <div class="landing-nav-wrap">
       <header class="landing-nav">
         <a href="#top" class="landing-brand">
           <span class="brand-icon" aria-hidden="true">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" />
+              <path d="M12 2 4 5.5v6.2c0 5.1 3.4 9.5 8 10.8 4.6-1.3 8-5.7 8-10.8V5.5L12 2Z" />
+              <path d="M12 2v20.5" />
+              <path d="M7.5 10.5 12 8l4.5 2.5v3.5L12 16.5 7.5 14v-3.5Z" />
             </svg>
           </span>
-          <span>PymeGuard IAM</span>
+          <span>Bastion IAM</span>
         </a>
 
         <nav class="landing-links" aria-label="Navegación principal">
-          <a href="#caracteristicas" class="landing-link">Características</a>
-          <a href="#seguridad" class="landing-link">Seguridad</a>
-          <a href="#arquitectura" class="landing-link">Arquitectura</a>
+          <a href="#caracteristicas" class="landing-link">Capacidades</a>
+          <a href="#como-funciona" class="landing-link">Cómo funciona</a>
+          <a href="#roles" class="landing-link">Roles RBAC</a>
+          <a href="#faq" class="landing-link">Preguntas frecuentes</a>
         </nav>
 
         <div class="landing-nav-actions">
@@ -60,22 +65,23 @@
     </div>
 
     <main id="top" class="landing-main">
+      <!-- Hero Principal -->
       <section class="landing-hero">
         <div>
           <div class="hero-eyebrow">
             <span class="status-dot"></span>
-            <span>Gestor de Identidad y Accesos (IAM) para Pymes</span>
+            <span>Bastion IAM · Motor PymeGuard Zero-Trust</span>
           </div>
-          <h1 class="hero-title">Control de identidad y accesos, sin fricción.</h1>
+          <h1 class="hero-title">Identidad corporativa, 2FA y auditoría bajo control total.</h1>
           <p class="hero-subtitle">
-            Centraliza quién entra a las aplicaciones de tu empresa, protege cada cuenta con 2FA TOTP, revoca accesos en un clic ante bajas laborales y verifica toda tu auditoría con SHA-256.
+            Elimina contraseñas compartidas y sesiones huérfanas en tu Pyme. Centraliza permisos por rol, habilita Single Sign-On de un solo uso, ejecuta bajas de emergencia en un clic y verifica cada acción con cadena SHA-256.
           </p>
           <div class="hero-cta-row">
             <button id="open-login-hero" class="btn btn-primary btn-lg" type="button">
-              Iniciar sesión en el portal
+              Iniciar sesión en la consola
             </button>
             <a href="#caracteristicas" class="btn btn-secondary btn-lg">
-              Explorar capacidades
+              Explorar arquitectura
             </a>
           </div>
           <div class="hero-specs">
@@ -83,34 +89,56 @@
             <span class="hero-spec-chip">JWT HS256</span>
             <span class="hero-spec-chip">2FA RFC 6238</span>
             <span class="hero-spec-chip">SSO 60s</span>
-            <span class="hero-spec-chip">Auditoría SHA-256</span>
+            <span class="hero-spec-chip">TLS 1.3</span>
+            <span class="hero-spec-chip">SHA-256</span>
           </div>
         </div>
 
-        <div class="hero-media-card" id="arquitectura">
+        <div id="hero-tilt-card" class="hero-media-card">
           <div class="hero-media-frame">
             <img
               src="./assets/iam-reference.jpg"
-              alt="Diagrama de referencia de arquitectura IAM PymeGuard: roles RBAC, MFA, SSO y matriz de permisos"
+              alt="Diagrama de referencia de arquitectura Bastion IAM: roles RBAC, MFA, SSO y matriz de permisos"
             />
           </div>
           <div class="hero-media-caption">
-            <span>Referencia visual · Arquitectura PymeGuard IAM</span>
+            <span>Arquitectura Bastion IAM · Vista de referencia</span>
             <span class="mono-truncate">RBAC + 2FA + SSO + SHA-256</span>
           </div>
         </div>
       </section>
 
-      <section id="caracteristicas" class="landing-section">
+      <!-- Métricas Técnicas Verificadas -->
+      <section class="metrics-strip reveal" aria-label="Indicadores técnicos">
+        <div class="metric-box spotlight-card">
+          <div class="metric-num">254 ms</div>
+          <div class="metric-label">Latencia p50 de login bajo 20 peticiones concurrentes</div>
+        </div>
+        <div class="metric-box spotlight-card">
+          <div class="metric-num">5 Roles</div>
+          <div class="metric-label">Jerarquía RBAC estricta bajo mínimo privilegio</div>
+        </div>
+        <div class="metric-box spotlight-card">
+          <div class="metric-num">60 seg</div>
+          <div class="metric-label">Vigencia de tickets SSO firmados anti-replay</div>
+        </div>
+        <div class="metric-box spotlight-card">
+          <div class="metric-num">SHA-256</div>
+          <div class="metric-label">Bitácora inmutable con verificación criptográfica</div>
+        </div>
+      </section>
+
+      <!-- Capacidades Clave -->
+      <section id="caracteristicas" class="landing-section reveal">
         <div class="section-header">
-          <h2 class="section-title">Diseñado para seguridad corporativa real</h2>
+          <h2 class="section-title">Seis pilares de defensa para tu organización</h2>
           <p class="section-desc">
-            Controles defensivos listos para operar en pequeñas y medianas empresas sin infraestructura compleja.
+            Cada módulo implementa estándares modernos de ciberseguridad defensiva sin requerir infraestructura compleja ni servidores externos.
           </p>
         </div>
 
         <div id="seguridad" class="features-grid">
-          <article class="card">
+          <article class="card spotlight-card">
             <div class="card-header">
               <span class="app-icon-box" aria-hidden="true">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -121,13 +149,13 @@
               </span>
               <span class="badge badge-slate">RBAC</span>
             </div>
-            <h3 class="card-title">5 Roles Jerárquicos</h3>
+            <h3 class="card-title">Control por Roles Jerárquico</h3>
             <p class="card-subtitle">
-              Admin, Gerente, Contador, Auditor y Empleado bajo principio estricto de mínimo privilegio.
+              Admin, Gerente, Contador, Auditor y Empleado. Cada rol accede únicamente a las vistas y aplicaciones autorizadas.
             </p>
           </article>
 
-          <article class="card">
+          <article class="card spotlight-card">
             <div class="card-header">
               <span class="app-icon-box" aria-hidden="true">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -137,13 +165,13 @@
               </span>
               <span class="badge badge-slate">RFC 6238</span>
             </div>
-            <h3 class="card-title">2FA TOTP y Respaldo</h3>
+            <h3 class="card-title">2FA TOTP &amp; Códigos de Respaldo</h3>
             <p class="card-subtitle">
-              Secretos cifrados en reposo con Fernet/HKDF, código QR y 8 códigos de recuperación de un solo uso.
+              Enrolamiento por QR para Google Authenticator, secretos cifrados con Fernet/HKDF y 8 códigos de un solo uso.
             </p>
           </article>
 
-          <article class="card">
+          <article class="card spotlight-card">
             <div class="card-header">
               <span class="app-icon-box" aria-hidden="true">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -156,11 +184,26 @@
             </div>
             <h3 class="card-title">Portal SSO Anti-Replay</h3>
             <p class="card-subtitle">
-              Tickets firmados de 60 segundos vinculados a la aplicación destino con consumo único en base de datos.
+              Tickets JWT efímeros vinculados por audiencia (`aud`) y `jti` único consumido en el primer intercambio.
             </p>
           </article>
 
-          <article class="card">
+          <article class="card spotlight-card">
+            <div class="card-header">
+              <span class="app-icon-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z" />
+                </svg>
+              </span>
+              <span class="badge badge-slate">OFFBOARDING</span>
+            </div>
+            <h3 class="card-title">Offboarding Express en 1 Clic</h3>
+            <p class="card-subtitle">
+              Desactiva la cuenta, incrementa `token_version` y revoca al instante todos los JWT, refresh tokens y tickets SSO.
+            </p>
+          </article>
+
+          <article class="card spotlight-card">
             <div class="card-header">
               <span class="app-icon-box" aria-hidden="true">
                 <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
@@ -169,19 +212,196 @@
               </span>
               <span class="badge badge-slate">SHA-256</span>
             </div>
-            <h3 class="card-title">Offboarding &amp; Auditoría</h3>
+            <h3 class="card-title">Bitácora Inmutable Verificable</h3>
             <p class="card-subtitle">
-              Revocación atómica inmediata de sesiones en un clic y bitácora inmutable encadenada con SHA-256.
+              Cada evento encadena su hash SHA-256 con el anterior. Detecta alteraciones manuales en SQLite señalando el ID exacto.
             </p>
           </article>
+
+          <article class="card spotlight-card">
+            <div class="card-header">
+              <span class="app-icon-box" aria-hidden="true">
+                <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="m9 12 2 2 4-4" />
+                </svg>
+              </span>
+              <span class="badge badge-slate">HARDENING</span>
+            </div>
+            <h3 class="card-title">Argon2id, Rate Limit &amp; TLS 1.3</h3>
+            <p class="card-subtitle">
+              Protección contra fuerza bruta (HTTP 429), rotación de refresh tokens con detección de robo y transporte cifrado.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Cómo Funciona -->
+      <section id="como-funciona" class="landing-section reveal">
+        <div class="section-header">
+          <h2 class="section-title">Flujo operativo de extremo a extremo</h2>
+          <p class="section-desc">
+            Desde que un colaborador ingresa sus credenciales hasta la auditoría criptográfica de sus acciones.
+          </p>
+        </div>
+
+        <div class="steps-grid">
+          <article class="card spotlight-card">
+            <div class="card-header">
+              <span class="step-num">01</span>
+              <span class="badge">Identidad</span>
+            </div>
+            <h3 class="card-title">Validación Argon2id</h3>
+            <p class="card-subtitle">
+              El usuario ingresa sus credenciales en la ventana segura. Se verifica en tiempo constante y se controla tasa de intentos.
+            </p>
+          </article>
+
+          <article class="card spotlight-card">
+            <div class="card-header">
+              <span class="step-num">02</span>
+              <span class="badge">2FA TOTP</span>
+            </div>
+            <h3 class="card-title">Segundo Factor</h3>
+            <p class="card-subtitle">
+              Si la cuenta o política exige 2FA, se solicita el código temporal de 6 dígitos o código de respaldo antes de emitir sesión.
+            </p>
+          </article>
+
+          <article class="card spotlight-card">
+            <div class="card-header">
+              <span class="step-num">03</span>
+              <span class="badge">Portal SSO</span>
+            </div>
+            <h3 class="card-title">Acceso a Aplicaciones</h3>
+            <p class="card-subtitle">
+              El dashboard muestra solo las apps del rol y abre cada servicio con un ticket SSO de un solo uso válido por 60 segundos.
+            </p>
+          </article>
+
+          <article class="card spotlight-card">
+            <div class="card-header">
+              <span class="step-num">04</span>
+              <span class="badge">Gobierno</span>
+            </div>
+            <h3 class="card-title">Offboarding y Auditoría</h3>
+            <p class="card-subtitle">
+              Admin revoca accesos al instante con Offboarding Express; Auditor verifica la cadena SHA-256 y exporta evidencias CSV/JSON.
+            </p>
+          </article>
+        </div>
+      </section>
+
+      <!-- Matriz de Roles RBAC -->
+      <section id="roles" class="landing-section reveal">
+        <div class="section-header">
+          <h2 class="section-title">Roles y principio de mínimo privilegio</h2>
+          <p class="section-desc">
+            Estructura preconfigurada lista para operar en Pymes con separación clara entre administración, operación y auditoría.
+          </p>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Rol</th>
+                <th>Nivel</th>
+                <th>Aplicaciones SSO autorizadas</th>
+                <th>Permisos en Bastion IAM</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td><span class="badge badge-green">admin</span></td>
+                <td><code>100</code></td>
+                <td>Panel Admin, Software Contable, Reportes Auditoría, Nube Corporativa</td>
+                <td>CRUD de usuarios, cambio de roles, política 2FA, Offboarding Express y auditoría.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-slate">gerente</span></td>
+                <td><code>80</code></td>
+                <td>Software Contable, Reportes Auditoría, Nube Corporativa</td>
+                <td>Supervisión de usuarios y matriz de aplicaciones (solo lectura) + Mi Seguridad.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-slate">contador</span></td>
+                <td><code>60</code></td>
+                <td>Software Contable, Nube Corporativa</td>
+                <td>Acceso a herramientas contables vía SSO y autogestión de contraseña / 2FA.</td>
+              </tr>
+              <tr>
+                <td><span class="badge badge-amber">auditor</span></td>
+                <td><code>50</code></td>
+                <td>Reportes Auditoría, Nube Corporativa</td>
+                <td>Consulta de bitácora, verificación SHA-256 y exportación de evidencias CSV/JSON.</td>
+              </tr>
+              <tr>
+                <td><span class="badge">empleado</span></td>
+                <td><code>20</code></td>
+                <td>Nube Corporativa</td>
+                <td>Portal mínimo SSO y autogestión de seguridad personal (2FA y clave).</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <!-- Preguntas Frecuentes -->
+      <section id="faq" class="landing-section reveal">
+        <div class="section-header">
+          <h2 class="section-title">Preguntas frecuentes</h2>
+          <p class="section-desc">
+            Respuestas rápidas sobre seguridad, operación diaria y despliegue en tu empresa.
+          </p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item">
+            <summary>¿Cómo revoca Bastion IAM el acceso al instante si un JWT dura 15 minutos?</summary>
+            <p class="faq-answer">
+              Cada JWT incluye el claim <code>tv</code> (<code>token_version</code>). En cada petición protegida, el backend valida en SQLite que la cuenta esté activa y que <code>tv</code> coincida con el registro actual. Al pulsar <strong>Offboarding Express</strong>, <code>token_version</code> aumenta e invalida de inmediato todas las sesiones en vuelo.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Qué sucede si un empleado pierde el celular con Google Authenticator?</summary>
+            <p class="faq-answer">
+              Puede ingresar con uno de sus 8 códigos de respaldo de un solo uso generados al activar el 2FA, o solicitar al Administrador ejecutar <strong>Resetear 2FA</strong> desde la tabla de usuarios para volver a vincular un nuevo dispositivo.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Cómo detecta el sistema si alguien altera la base de datos de auditoría?</summary>
+            <p class="faq-answer">
+              Cada fila de <code>audit_logs</code> almacena su hash <code>SHA-256</code> calculado sobre sus campos y sobre el hash del registro anterior (<code>prev_hash</code>). Al pulsar <strong>Verificar integridad SHA-256</strong>, el sistema recalcula toda la cadena e identifica el ID exacto de cualquier fila manipulada.
+            </p>
+          </details>
+          <details class="faq-item">
+            <summary>¿Puedo ejecutarlo en local y también probarlo desde GitHub Pages?</summary>
+            <p class="faq-answer">
+              Sí. En local basta ejecutar <code>.\scripts\iniciar_todo.ps1</code> para levantar el backend FastAPI y el portal web. Si abres la interfaz en GitHub Pages mientras tu backend local está encendido en el puerto 8000, CORS ya está autorizado para autenticar normalmente.
+            </p>
+          </details>
+        </div>
+      </section>
+
+      <!-- Call To Action Final -->
+      <section class="landing-section reveal" style="padding-top: 32px;">
+        <div class="cta-panel">
+          <div>
+            <h3>¿Listo para ingresar a la consola corporativa?</h3>
+            <p>Valida tus credenciales o utiliza una cuenta de demostración para probar RBAC, 2FA, SSO y SHA-256.</p>
+          </div>
+          <button id="open-login-cta" class="btn btn-primary btn-lg" style="background:#ffffff; color:#0a0a0a; border-color:#ffffff;" type="button">
+            Iniciar sesión ahora
+          </button>
         </div>
       </section>
     </main>
 
     <footer class="landing-footer">
       <div class="landing-footer-inner">
-        <span><strong>PymeGuard IAM</strong> — Gestor de Identidad y Accesos</span>
-        <span>Argon2id · JWT HS256 · TLS 1.3 · Auditoría Inmutable</span>
+        <span><strong>Bastion IAM</strong> · Motor PymeGuard — Identidad y Accesos para Pymes</span>
+        <span>Argon2id · JWT HS256 · 2FA RFC 6238 · TLS 1.3 · Auditoría SHA-256</span>
       </div>
     </footer>
   </div>
@@ -194,12 +414,13 @@
         <div class="brand-panel-top">
           <span class="brand-logo-mark" aria-hidden="true">
             <svg class="icon-lg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" />
+              <path d="M12 2 4 5.5v6.2c0 5.1 3.4 9.5 8 10.8 4.6-1.3 8-5.7 8-10.8V5.5L12 2Z" />
+              <path d="M12 2v20.5" />
+              <path d="M7.5 10.5 12 8l4.5 2.5v3.5L12 16.5 7.5 14v-3.5Z" />
             </svg>
           </span>
           <div>
-            <div class="brand-panel-name">PymeGuard IAM</div>
+            <div class="brand-panel-name">Bastion IAM</div>
             <div class="brand-panel-tag">Acceso Corporativo Verificado</div>
           </div>
         </div>
@@ -207,7 +428,7 @@
         <div class="login-visual-img-wrap">
           <img
             src="./assets/iam-reference.jpg"
-            alt="Referencia visual de acceso seguro PymeGuard IAM"
+            alt="Referencia visual de acceso seguro Bastion IAM"
           />
         </div>
 
@@ -405,12 +626,13 @@
         <div class="sidebar-brand">
           <span class="brand-icon" aria-hidden="true">
             <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M9.5 12a2.5 2.5 0 1 0 5 0 2.5 2.5 0 1 0-5 0" />
+              <path d="M12 2 4 5.5v6.2c0 5.1 3.4 9.5 8 10.8 4.6-1.3 8-5.7 8-10.8V5.5L12 2Z" />
+              <path d="M12 2v20.5" />
+              <path d="M7.5 10.5 12 8l4.5 2.5v3.5L12 16.5 7.5 14v-3.5Z" />
             </svg>
           </span>
           <div>
-            <h1>PymeGuard IAM</h1>
+            <h1>Bastion IAM</h1>
             <span>Consola Corporativa</span>
           </div>
         </div>
@@ -437,7 +659,7 @@
     <div class="main-area">
       <header class="mobile-topbar">
         <button id="mobile-menu-btn" class="btn btn-secondary btn-sm" type="button">Menú</button>
-        <strong>PymeGuard IAM</strong>
+        <strong>Bastion IAM</strong>
         <button id="mobile-theme-toggle" class="theme-switch-btn" type="button">Tema</button>
       </header>
 

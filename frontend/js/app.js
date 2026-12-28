@@ -21,6 +21,7 @@ import {
   setSessionRevokedHandler,
   setTokens,
 } from "./api.js";
+import { initInteractiveEffects } from "./effects.js";
 import {
   closeModal,
   debounce,
@@ -251,11 +252,13 @@ function closeMobileDrawer() {
 function bindAuthEvents() {
   const openHeaderBtn = document.getElementById("open-login-header");
   const openHeroBtn = document.getElementById("open-login-hero");
+  const openCtaBtn = document.getElementById("open-login-cta");
   const closeModalBtn = document.getElementById("close-login-modal");
   const authBackdrop = document.getElementById("auth-view");
 
   if (openHeaderBtn) openHeaderBtn.addEventListener("click", () => showAuthView());
   if (openHeroBtn) openHeroBtn.addEventListener("click", () => showAuthView());
+  if (openCtaBtn) openCtaBtn.addEventListener("click", () => showAuthView());
   if (closeModalBtn) closeModalBtn.addEventListener("click", closeLoginModal);
   if (authBackdrop) {
     authBackdrop.addEventListener("click", (e) => {
@@ -1638,6 +1641,7 @@ function init() {
   });
 
   bindAuthEvents();
+  initInteractiveEffects();
 
   if (getAccessToken()) {
     enterWorkspace();
