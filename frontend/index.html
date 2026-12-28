@@ -54,6 +54,9 @@
         </nav>
 
         <div class="landing-nav-actions">
+          <button id="landing-sound-toggle" class="theme-switch-btn" type="button" aria-label="Activar o silenciar sonidos">
+            Sonido: ON
+          </button>
           <button id="landing-theme-toggle" class="theme-switch-btn" type="button" aria-label="Cambiar tema">
             Modo oscuro
           </button>
@@ -95,11 +98,21 @@
         </div>
 
         <div id="hero-tilt-card" class="hero-media-card">
-          <div class="hero-media-frame">
-            <img
-              src="./assets/iam-reference.jpg"
-              alt="Diagrama de referencia de arquitectura Bastion IAM: roles RBAC, MFA, SSO y matriz de permisos"
-            />
+          <div class="hero-media-stage">
+            <div class="hero-float-badge hero-float-top">
+              <span class="status-dot"></span>
+              <span>Argon2id · 2FA TOTP</span>
+            </div>
+            <div class="hero-media-frame">
+              <img
+                src="./assets/iam-reference.jpg"
+                alt="Diagrama de referencia de arquitectura Bastion IAM: roles RBAC, MFA, SSO y matriz de permisos"
+              />
+            </div>
+            <div class="hero-float-badge hero-float-bottom">
+              <span class="status-dot"></span>
+              <span>SHA-256 Chain: Intact</span>
+            </div>
           </div>
           <div class="hero-media-caption">
             <span>Arquitectura Bastion IAM · Vista de referencia</span>
@@ -236,59 +249,116 @@
         </div>
       </section>
 
-      <!-- Cómo Funciona -->
+      <!-- Cómo Funciona (Explorador Interactivo de Arquitectura) -->
       <section id="como-funciona" class="landing-section reveal">
         <div class="section-header">
-          <h2 class="section-title">Flujo operativo de extremo a extremo</h2>
+          <h2 class="section-title">Explora cada flujo de seguridad en vivo</h2>
           <p class="section-desc">
-            Desde que un colaborador ingresa sus credenciales hasta la auditoría criptográfica de sus acciones.
+            Selecciona un módulo para inspeccionar cómo Bastion IAM protege identidades, sesiones y auditoría en tiempo real.
           </p>
         </div>
 
-        <div class="steps-grid">
-          <article class="card spotlight-card">
-            <div class="card-header">
-              <span class="step-num">01</span>
-              <span class="badge">Identidad</span>
-            </div>
-            <h3 class="card-title">Validación Argon2id</h3>
-            <p class="card-subtitle">
-              El usuario ingresa sus credenciales en la ventana segura. Se verifica en tiempo constante y se controla tasa de intentos.
-            </p>
-          </article>
+        <div class="arch-tabs" role="tablist" aria-label="Módulos de arquitectura">
+          <button type="button" class="arch-tab active" data-arch-tab="sso">01 · Portal SSO 60s</button>
+          <button type="button" class="arch-tab" data-arch-tab="totp">02 · 2FA TOTP &amp; Respaldo</button>
+          <button type="button" class="arch-tab" data-arch-tab="offboard">03 · Offboarding Express</button>
+          <button type="button" class="arch-tab" data-arch-tab="audit">04 · Auditoría SHA-256</button>
+        </div>
 
-          <article class="card spotlight-card">
-            <div class="card-header">
-              <span class="step-num">02</span>
-              <span class="badge">2FA TOTP</span>
+        <div class="arch-stage">
+          <div class="arch-panel" data-arch-panel="sso">
+            <div>
+              <span class="badge badge-green" style="margin-bottom:10px;">Single Sign-On Anti-Replay</span>
+              <h3 class="card-title" style="font-size:20px; margin-bottom:8px;">Tickets efímeros de un solo uso</h3>
+              <p class="card-subtitle" style="font-size:14px; margin-bottom:14px;">
+                Cada aplicación autorizada en <code>role_apps</code> se lanza con un JWT firmado válido por 60 segundos vinculado por audiencia (<code>aud</code>). El primer canje consume el <code>jti</code> en base de datos y bloquea cualquier ataque replay con <code>HTTP 401</code>.
+              </p>
+              <span class="badge badge-slate">POST /sso/launch/{slug} → POST /sso/exchange</span>
             </div>
-            <h3 class="card-title">Segundo Factor</h3>
-            <p class="card-subtitle">
-              Si la cuenta o política exige 2FA, se solicita el código temporal de 6 dígitos o código de respaldo antes de emitir sesión.
-            </p>
-          </article>
+            <div class="arch-terminal">
+              <div class="arch-terminal-bar">
+                <div class="arch-dots"><span></span><span></span><span></span></div>
+                <span>sso-exchange.json</span>
+              </div>
+<pre style="margin:0; white-space:pre-wrap;">{
+  "type": "sso_ticket",
+  "aud": "software-contable",
+  "tv": 1,
+  "expires_in": 60,
+  "replay_status": "CONSUMED_SINGLE_USE"
+}</pre>
+            </div>
+          </div>
 
-          <article class="card spotlight-card">
-            <div class="card-header">
-              <span class="step-num">03</span>
-              <span class="badge">Portal SSO</span>
+          <div class="arch-panel hidden" data-arch-panel="totp">
+            <div>
+              <span class="badge badge-green" style="margin-bottom:10px;">RFC 6238 · Fernet + HKDF</span>
+              <h3 class="card-title" style="font-size:20px; margin-bottom:8px;">Segundo factor cifrado en reposo</h3>
+              <p class="card-subtitle" style="font-size:14px; margin-bottom:14px;">
+                Compatible con Google Authenticator mediante código QR. El secreto TOTP nunca se guarda en texto claro: se cifra con Fernet usando una clave derivada por HKDF-SHA256 e incluye 8 códigos de respaldo HMAC-SHA256.
+              </p>
+              <span class="badge badge-slate">POST /auth/2fa/setup → /auth/2fa/verify</span>
             </div>
-            <h3 class="card-title">Acceso a Aplicaciones</h3>
-            <p class="card-subtitle">
-              El dashboard muestra solo las apps del rol y abre cada servicio con un ticket SSO de un solo uso válido por 60 segundos.
-            </p>
-          </article>
+            <div class="arch-terminal">
+              <div class="arch-terminal-bar">
+                <div class="arch-dots"><span></span><span></span><span></span></div>
+                <span>totp-policy.json</span>
+              </div>
+<pre style="margin:0; white-space:pre-wrap;">{
+  "totp_enabled": true,
+  "secret_storage": "Fernet(HKDF-SHA256)",
+  "backup_codes_remaining": 8,
+  "challenge_ttl_seconds": 300
+}</pre>
+            </div>
+          </div>
 
-          <article class="card spotlight-card">
-            <div class="card-header">
-              <span class="step-num">04</span>
-              <span class="badge">Gobierno</span>
+          <div class="arch-panel hidden" data-arch-panel="offboard">
+            <div>
+              <span class="badge badge-amber" style="margin-bottom:10px;">Revocación Atómica Inmediata</span>
+              <h3 class="card-title" style="font-size:20px; margin-bottom:8px;">Baja de emergencia en un solo clic</h3>
+              <p class="card-subtitle" style="font-size:14px; margin-bottom:14px;">
+                Al detectar salida laboral o compromiso de cuenta, el administrador pulsa Offboarding Express: desactiva al usuario, incrementa <code>token_version</code>, revoca sus refresh tokens y anula tickets SSO pendientes en una sola transacción.
+              </p>
+              <span class="badge badge-slate">POST /users/{id}/offboard</span>
             </div>
-            <h3 class="card-title">Offboarding y Auditoría</h3>
-            <p class="card-subtitle">
-              Admin revoca accesos al instante con Offboarding Express; Auditor verifica la cadena SHA-256 y exporta evidencias CSV/JSON.
-            </p>
-          </article>
+            <div class="arch-terminal">
+              <div class="arch-terminal-bar">
+                <div class="arch-dots"><span></span><span></span><span></span></div>
+                <span>offboard-result.json</span>
+              </div>
+<pre style="margin:0; white-space:pre-wrap;">{
+  "is_active": false,
+  "token_version": 2,
+  "refresh_tokens_revoked": 3,
+  "sso_tickets_revoked": 1,
+  "audit_event": "user.offboarded"
+}</pre>
+            </div>
+          </div>
+
+          <div class="arch-panel hidden" data-arch-panel="audit">
+            <div>
+              <span class="badge badge-green" style="margin-bottom:10px;">Cadena Criptográfica Verificable</span>
+              <h3 class="card-title" style="font-size:20px; margin-bottom:8px;">Bitácora inmutable encadenada con SHA-256</h3>
+              <p class="card-subtitle" style="font-size:14px; margin-bottom:14px;">
+                Sin endpoints de edición ni borrado. Cada evento enlaza su hash canónico con el anterior desde <code>GENESIS_HASH</code>. Cualquier modificación directa en SQLite rompe la cadena indicando el <code>broken_at_id</code> exacto.
+              </p>
+              <span class="badge badge-slate">GET /audit/verify · /audit/export?format=csv|json</span>
+            </div>
+            <div class="arch-terminal">
+              <div class="arch-terminal-bar">
+                <div class="arch-dots"><span></span><span></span><span></span></div>
+                <span>audit-verify.json</span>
+              </div>
+<pre style="margin:0; white-space:pre-wrap;">{
+  "valid": true,
+  "total_records": 42,
+  "broken_at_id": null,
+  "integrity": "SHA256_CHAIN_VERIFIED"
+}</pre>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -456,6 +526,9 @@
             <p class="auth-subheading" style="margin-bottom: 0;">Ingresa tus credenciales para acceder al dashboard.</p>
           </div>
           <div style="display:flex; align-items:center; gap:6px;">
+            <button id="auth-sound-toggle" class="theme-switch-btn" type="button" aria-label="Sonido">
+              Sonido
+            </button>
             <button id="auth-theme-toggle" class="theme-switch-btn" type="button" aria-label="Cambiar tema">
               Tema
             </button>
@@ -617,8 +690,9 @@
     </div>
   </section>
 
-  <!-- 3. DASHBOARD / WORKSPACE PRINCIPAL CON SIDEBAR -->
+  <!-- 3. DASHBOARD / WORKSPACE PRINCIPAL CON SIDEBAR Y CANVAS INTERACTIVO -->
   <div id="workspace-view" class="workspace-shell hidden">
+    <canvas id="workspace-bg-canvas" class="workspace-bg-canvas" aria-hidden="true"></canvas>
     <div id="sidebar-overlay" class="sidebar-overlay"></div>
 
     <aside id="sidebar" class="sidebar">
@@ -657,6 +731,20 @@
     </aside>
 
     <div class="main-area">
+      <header class="workspace-topbar">
+        <div id="workspace-breadcrumb" class="workspace-breadcrumb">
+          <span>Bastion IAM</span>
+          <span>/</span>
+          <strong>Portal de Servicios</strong>
+        </div>
+        <div class="workspace-topbar-actions">
+          <span class="badge badge-green">Sesión verificada</span>
+          <button id="workspace-sound-toggle" class="theme-switch-btn" type="button" aria-label="Activar o silenciar sonidos">
+            Sonido: ON
+          </button>
+        </div>
+      </header>
+
       <header class="mobile-topbar">
         <button id="mobile-menu-btn" class="btn btn-secondary btn-sm" type="button">Menú</button>
         <strong>Bastion IAM</strong>

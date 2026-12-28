@@ -21,7 +21,15 @@ import {
   setSessionRevokedHandler,
   setTokens,
 } from "./api.js";
-import { initInteractiveEffects } from "./effects.js";
+import { bindSpotlightCards, initInteractiveEffects } from "./effects.js";
+import {
+  bindGlobalInteractiveSounds,
+  playError,
+  playOffboardAlert,
+  playSuccess,
+  toggleSound,
+  updateSoundButtons,
+} from "./sound.js";
 import {
   closeModal,
   debounce,
@@ -223,6 +231,20 @@ function navigateTo(viewId) {
   state.activeView = viewId;
   renderSidebar();
 
+  const viewTitles = {
+    portal: "Portal de Servicios",
+    security: "Mi Seguridad",
+    users: "Usuarios y RBAC",
+    apps: "Matriz de Aplicaciones",
+    audit: "Auditoría Inmutable",
+  };
+  const bc = document.getElementById("workspace-breadcrumb");
+  if (bc) {
+    bc.innerHTML = `<span>Bastion IAM</span><span>/</span><strong>${escapeHtml(
+      viewTitles[viewId] || "Portal de Servicios"
+    )}</strong>`;
+  }
+
   switch (viewId) {
     case "portal":
       renderPortalView();
@@ -356,9 +378,11 @@ function bindAuthEvents() {
 
       setTokens(data.access_token, data.refresh_token);
       state.activeView = "portal";
+      playSuccess();
       showToast("Inicio de sesión exitoso.", "success");
       await enterWorkspace();
     } catch (err) {
+      playError();
       showAuthBanner(
         err.detail || "No fue posible iniciar sesión.",
         err.status === 0 && isGitHubPages() ? "amber" : "red"
@@ -482,21 +506,79 @@ async function startMandatory2FAWizard() {
 
 async function renderPortalView() {
   const main = document.getElementById("main-content");
+  const u = state.user;
+  const roleName = u.role?.name || "empleado";
+  const canManageUsers = ["admin", "gerente", "auditor"].includes(roleName);
+  const canAudit = ["admin", "auditor"].includes(roleName);
+
   main.innerHTML = `
+    <div class="exec-banner">
+      <div>
+        <h3>Bienvenido, ${escapeHtml(u.full_name)}</h3>
+        <p>Sesión activa como <strong>${escapeHtml(roleName)}</strong> · Nivel jerárquico ${Number(u.role?.level || 0)} · Token v${Number(u.token_version || 1)}</p>
+      </div>
+      <div style="display:flex; flex-wrap:wrap; gap:8px;">
+        ${
+          !u.totp_enabled
+            ? `<button id="portal-goto-2fa" class="btn btn-primary btn-sm" style="background:#ffffff; color:#0a0a0a; border-color:#ffffff;" type="button">Activar 2FA</button>`
+            : ""
+        }
+        ${
+          canManageUsers
+            ? `<button id="portal-goto-users" class="btn btn-secondary btn-sm" style="background:transparent; color:#ffffff; border-color:rgba(255,255,255,0.3);" type="button">Gestionar usuarios</button>`
+            : ""
+        }
+        ${
+          canAudit
+            ? `<button id="portal-goto-audit" class="btn btn-secondary btn-sm" style="background:transparent; color:#ffffff; border-color:rgba(255,255,255,0.3);" type="button">Auditoría SHA-256</button>`
+            : ""
+        }
+      </div>
+    </div>
+
+    <div class="kpi-grid">
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Aplicaciones SSO</div>
+        <div id="portal-kpi-apps" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Nivel RBAC</div>
+        <div class="kpi-value">${Number(u.role?.level || 0)} <span style="font-size:13px; font-weight:500; color:var(--text-muted);">(${escapeHtml(roleName)})</span></div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Protección 2FA</div>
+        <div class="kpi-value" style="font-size:18px;">${u.totp_enabled ? "TOTP Activo" : "No activado"}</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Versión de Sesión</div>
+        <div class="kpi-value" style="font-family:var(--font-mono);">v${Number(u.token_version || 1)}</div>
+      </div>
+    </div>
+
     <div class="page-header">
       <div>
-        <h2 class="page-title">Portal de Servicios</h2>
-        <p class="page-subtitle">Accede a las aplicaciones corporativas autorizadas para tu rol mediante SSO.</p>
+        <h2 class="page-title">Portal de Servicios SSO</h2>
+        <p class="page-subtitle">Accede con un clic a las aplicaciones corporativas autorizadas para tu rol.</p>
       </div>
-      <span class="badge badge-slate">Rol: ${escapeHtml(state.user.role.name)}</span>
+      <span class="badge badge-slate">Tickets efímeros 60s</span>
     </div>
     <div id="portal-apps-grid" class="grid-cards">
       <div class="card">Cargando aplicaciones autorizadas...</div>
     </div>
   `;
 
+  const goto2fa = document.getElementById("portal-goto-2fa");
+  if (goto2fa) goto2fa.addEventListener("click", () => navigateTo("security"));
+  const gotoUsers = document.getElementById("portal-goto-users");
+  if (gotoUsers) gotoUsers.addEventListener("click", () => navigateTo("users"));
+  const gotoAudit = document.getElementById("portal-goto-audit");
+  if (gotoAudit) gotoAudit.addEventListener("click", () => navigateTo("audit"));
+  bindSpotlightCards(main);
+
   try {
     const apps = await apiRequest("/portal/apps");
+    const kpiApps = document.getElementById("portal-kpi-apps");
+    if (kpiApps) kpiApps.textContent = String(apps.length);
     const grid = document.getElementById("portal-apps-grid");
 
     if (!apps.length) {
@@ -512,7 +594,7 @@ async function renderPortalView() {
     grid.innerHTML = apps
       .map(
         (app) => `
-        <article class="card card-interactive" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
+        <article class="card spotlight-card card-interactive" style="display:flex; flex-direction:column; justify-content:space-between; gap:16px;">
           <div>
             <div class="card-header" style="margin-bottom:10px;">
               <div style="display:flex; align-items:center; gap:12px;">
@@ -543,6 +625,7 @@ async function renderPortalView() {
       `
       )
       .join("");
+    bindSpotlightCards(grid);
 
     grid.querySelectorAll(".launch-sso-btn").forEach((btn) => {
       btn.addEventListener("click", async () => {
@@ -554,8 +637,10 @@ async function renderPortalView() {
           });
           const viewerUrl = `${APP_VIEWER_URL}?app=${encodeURIComponent(slug)}&sso_token=${encodeURIComponent(res.sso_token)}`;
           window.open(viewerUrl, "_blank", "noopener");
+          playSuccess();
           showToast(`Ticket SSO emitido para ${res.app.name} (TTL ${res.expires_in}s).`, "success");
         } catch (err) {
+          playError();
           showToast(err.detail || "No se pudo abrir la aplicación.", "error");
         } finally {
           btn.disabled = false;
@@ -563,6 +648,7 @@ async function renderPortalView() {
       });
     });
   } catch (err) {
+    playError();
     showToast(err.detail || "Error al cargar el portal.", "error");
   }
 }
@@ -647,6 +733,7 @@ async function renderSecurityView() {
           <div class="form-group">
             <label class="form-label" for="cp-new">Nueva contraseña</label>
             <input id="cp-new" class="input" type="password" required />
+            <div class="pwd-meter"><div id="cp-meter-fill" class="pwd-meter-fill"></div></div>
           </div>
           <ul id="cp-rules" class="pwd-rules">
             <li class="pwd-rule" data-rule="minLength"><span class="pwd-dot"></span>Mínimo 8 caracteres</li>
@@ -673,8 +760,13 @@ async function renderSecurityView() {
   }
 
   const newPwdInput = document.getElementById("cp-new");
+  const meterFill = document.getElementById("cp-meter-fill");
   newPwdInput.addEventListener("input", () => {
     const res = evaluatePasswordPolicy(newPwdInput.value);
+    const checks = ["minLength", "upper", "lower", "digit", "special", "noSpaces"];
+    const passed = checks.filter((k) => Boolean(res[k])).length;
+    if (meterFill) meterFill.style.width = `${Math.round((passed / checks.length) * 100)}%`;
+
     document.querySelectorAll("#cp-rules .pwd-rule").forEach((li) => {
       const key = li.getAttribute("data-rule");
       li.classList.toggle("ok", Boolean(res[key]));
@@ -845,6 +937,25 @@ async function renderUsersView() {
       }
     </div>
 
+    <div class="kpi-grid">
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Total usuarios</div>
+        <div id="usr-kpi-total" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Cuentas activas</div>
+        <div id="usr-kpi-active" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Con 2FA TOTP</div>
+        <div id="usr-kpi-2fa" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Desactivados</div>
+        <div id="usr-kpi-inactive" class="kpi-value">—</div>
+      </div>
+    </div>
+
     <div class="toolbar">
       <input
         id="usr-search"
@@ -906,6 +1017,7 @@ async function renderUsersView() {
   });
 
   await loadUsersFromApi();
+  bindSpotlightCards(main);
 }
 
 async function loadUsersFromApi() {
@@ -927,6 +1039,15 @@ function paintUsersTable() {
   if (!tbody) return;
   const isAdmin = state.user.role?.name === "admin";
   const q = state.userFilters.search.trim().toLowerCase();
+
+  const totalEl = document.getElementById("usr-kpi-total");
+  const activeEl = document.getElementById("usr-kpi-active");
+  const tfaEl = document.getElementById("usr-kpi-2fa");
+  const inactiveEl = document.getElementById("usr-kpi-inactive");
+  if (totalEl) totalEl.textContent = String(state.cachedUsers.length);
+  if (activeEl) activeEl.textContent = String(state.cachedUsers.filter((x) => x.is_active).length);
+  if (tfaEl) tfaEl.textContent = String(state.cachedUsers.filter((x) => x.totp_enabled).length);
+  if (inactiveEl) inactiveEl.textContent = String(state.cachedUsers.filter((x) => !x.is_active).length);
 
   const filtered = state.cachedUsers.filter((u) => {
     if (!q) return true;
@@ -991,11 +1112,23 @@ function paintUsersTable() {
         `;
       }
 
+      const initials = u.full_name
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map((part) => part[0].toUpperCase())
+        .join("") || "U";
+
       return `
         <tr>
           <td>
-            <div style="font-weight:600;">${escapeHtml(u.full_name)}</div>
-            <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(u.email)}</div>
+            <div class="user-row-cell">
+              <span class="user-avatar" aria-hidden="true">${escapeHtml(initials)}</span>
+              <div>
+                <div style="font-weight:600;">${escapeHtml(u.full_name)}</div>
+                <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(u.email)}</div>
+              </div>
+            </div>
           </td>
           <td><span class="badge badge-slate">${escapeHtml(u.role.name)}</span></td>
           <td>${statusBadge}</td>
@@ -1077,6 +1210,7 @@ function paintUsersTable() {
           try {
             const res = await apiRequest(`/users/${user.id}/offboard`, { method: "POST" });
             closeModal();
+            playOffboardAlert();
             showModal({
               title: "Offboarding Express completado",
               bodyHtml: `
@@ -1373,6 +1507,25 @@ async function renderAuditView() {
       </div>
     </div>
 
+    <div class="kpi-grid">
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Total usuarios</div>
+        <div id="usr-kpi-total" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Cuentas activas</div>
+        <div id="usr-kpi-active" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Con 2FA TOTP</div>
+        <div id="usr-kpi-2fa" class="kpi-value">—</div>
+      </div>
+      <div class="kpi-card spotlight-card">
+        <div class="kpi-label">Desactivados</div>
+        <div id="usr-kpi-inactive" class="kpi-value">—</div>
+      </div>
+    </div>
+
     <div class="toolbar">
       <input id="aud-action" class="input" type="text" placeholder="Acción (ej. user.offboarded)" value="${escapeHtml(state.auditFilters.action)}" />
       <input id="aud-target" class="input" type="text" placeholder="Objetivo (ej. nube-corporativa)" value="${escapeHtml(state.auditFilters.target)}" />
@@ -1497,6 +1650,7 @@ async function verifyAuditIntegrity() {
         statusKpi.textContent = "Cadena íntegra";
         statusKpi.style.color = "var(--green)";
       }
+      playSuccess();
       showToast("Integridad criptográfica verificada.", "success");
     } else {
       banner.className = "alert alert-red";
@@ -1505,6 +1659,7 @@ async function verifyAuditIntegrity() {
         statusKpi.textContent = `Rota en ID #${res.broken_at_id}`;
         statusKpi.style.color = "var(--red)";
       }
+      playError();
       showToast(`Integridad comprometida en registro #${res.broken_at_id}.`, "error");
     }
   } catch (err) {
@@ -1629,6 +1784,13 @@ function init() {
     if (btn) btn.addEventListener("click", () => toggleTheme(THEME_BUTTON_IDS));
   });
 
+  updateSoundButtons();
+  ["landing-sound-toggle", "auth-sound-toggle", "workspace-sound-toggle"].forEach((id) => {
+    const btn = document.getElementById(id);
+    if (btn) btn.addEventListener("click", () => toggleSound());
+  });
+  bindGlobalInteractiveSounds();
+
   document.getElementById("mobile-menu-btn").addEventListener("click", () => {
     document.getElementById("sidebar").classList.add("open");
     document.getElementById("sidebar-overlay").classList.add("open");
@@ -1636,6 +1798,7 @@ function init() {
   document.getElementById("sidebar-overlay").addEventListener("click", closeMobileDrawer);
 
   setSessionRevokedHandler((msg) => {
+    playError();
     showAuthView(msg, "red");
     showToast(msg, "error");
   });
